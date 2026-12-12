@@ -23,7 +23,7 @@ class _AvailableHairStylesState extends State<AvailableHairStyles> {
     hairDressers HairDresserServices = hairDressers();
     final datas = await HairDresserServices.getStyles(context);
     setState(() {
-      data = datas['hairStyle'];
+      data = datas['hairStyle'] ?? [];
       filterData();
     });
   }

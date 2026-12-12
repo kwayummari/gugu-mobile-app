@@ -64,8 +64,9 @@ class Api {
   Future<dynamic> post(
     BuildContext context,
     String endPoint,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> data, {
+    bool returnErrorResponse = false,
+  }) async {
     if (!(await hasInternetConnection())) {
       throw Exception("No internet connection");
     } else {
@@ -74,9 +75,10 @@ class Api {
         final response = await http
             .post(Uri.parse('$baseUrl$endPoint'), headers: headers, body: data)
             .timeout(Duration(seconds: 10));
-        _handleError(response);
+        if (!returnErrorResponse) _handleError(response);
         return response;
       } catch (e) {
+        if (returnErrorResponse) rethrow;
         final myProvider = Provider.of<MyProvider>(context, listen: false);
         if (myProvider.myLoging == true) {
           myProvider.updateLoging(!myProvider.myLoging);

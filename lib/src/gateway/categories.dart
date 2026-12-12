@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'payroll_response.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:gugu/src/api/apis.dart';
@@ -36,14 +37,33 @@ class hairDressers {
     return decodedResponse;
   }
 
-  Future getPayroll(BuildContext context) async {
+  Future getPayroll(
+    BuildContext context, {
+    String serviceType = 'hairdressing',
+    String? date,
+  }) async {
     Map<String, dynamic> dataValue = {
       'companyId': await Session.companyId,
       'branchId': await Session.branchId,
     };
-    final response = await api.post(context, 'getPayroll', dataValue);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
+    dataValue['serviceType'] = serviceType;
+    if (date != null) dataValue['date'] = date;
+    final response = await api.post(
+      context,
+      'getPayroll',
+      dataValue,
+      returnErrorResponse: true,
+    );
+    if (response == null) {
+      throw Exception(
+        'Unable to load payroll. Check your connection and retry.',
+      );
+    }
+    return decodePayrollResponse(
+      response.statusCode,
+      response.body,
+      serviceType,
+    );
   }
 
   Future reconciliation(BuildContext context) async {
@@ -71,39 +91,63 @@ class hairDressers {
     String hairStyleId,
     String hairDresserId,
     String randomNumber,
+  ) => makeMultiServiceOrder(
+    context,
+    name,
+    phone,
+    [
+      {
+        'serviceId': int.parse(hairStyleId),
+        'workerId': int.parse(hairDresserId),
+      },
+    ],
+    randomNumber,
+    randomNumber,
+  );
+
+  Future makeMultiServiceOrder(
+    BuildContext context,
+    String name,
+    String phone,
+    List<Map<String, dynamic>> services,
+    String receiptNumber,
+    String requestId,
   ) async {
-    String branchId = await Session.branchId;
-    String companyId = await Session.companyId;
+    final branchId = await Session.branchId;
+    final companyId = await Session.companyId;
     final prefs = await SharedPreferences.getInstance();
     final managerId = prefs.getString('id');
-    final managerName = prefs.getString('name');
-
-    // First, ensure shift is active (create if needed)
-    try {
-      Map<String, dynamic> shiftData = {
-        'branchId': branchId,
-        'managerId': managerId,
-        'managerName': managerName ?? 'Manager',
-      };
-      await api.post(context, 'startShift', shiftData);
-    } catch (e) {
-      // Shift may already exist, continue
-      print('Shift check: ${e.toString()}');
+    if (managerId == null)
+      throw Exception('Sign in again before creating an order.');
+    final shift = await api.post(context, 'startShift', {
+      'branchId': branchId,
+      'managerId': managerId,
+      'managerName': prefs.getString('name') ?? 'Manager',
+    });
+    if (shift == null || shift.statusCode != 200) {
+      throw Exception(
+        shift == null
+            ? 'Unable to start your shift.'
+            : jsonDecode(shift.body)['message'],
+      );
     }
-
-    // Now create the order
-    Map<String, dynamic> dataValue = {
+    final response = await api.post(context, 'addOrder', {
       'name': name,
       'phone': phone,
-      'hairStyleId': hairStyleId,
-      'hairDresserId': hairDresserId,
-      'randomNumber': randomNumber,
-      'branchId': branchId,
       'companyId': companyId,
+      'branchId': branchId,
       'managerId': managerId,
-    };
-    final response = await api.post(context, 'addOrder', dataValue);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
+      'randomNumber': receiptNumber,
+      'requestId': requestId,
+      'services': jsonEncode(services),
+    });
+    if (response == null)
+      throw Exception(
+        'Unable to confirm the order. Retry to check the same receipt.',
+      );
+    final result = jsonDecode(response.body);
+    if (response.statusCode != 200 || result['order'] == null)
+      throw Exception(result['message'] ?? 'Unable to save order.');
+    return result;
   }
 }

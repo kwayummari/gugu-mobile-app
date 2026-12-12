@@ -1,3 +1,5 @@
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
+
 allprojects {
     repositories {
         google()
@@ -18,4 +20,15 @@ subprojects {
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
+}
+
+// Older plugins must compile against the API required by shared AndroidX dependencies.
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<LibraryAndroidComponentsExtension> {
+            finalizeDsl { library ->
+                library.compileSdk = maxOf(library.compileSdk ?: 36, 36)
+            }
+        }
+    }
 }

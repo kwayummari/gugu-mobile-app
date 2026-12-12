@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:hexcolor/hexcolor.dart';
 
 abstract class AppConst {
-  static Color primary = HexColor('#eb008b');
+  static Color primary = HexColor('#263238');
   static Gradient primaryGradient = LinearGradient(
-    colors: [HexColor('#000000'), HexColor('#eb008b')],
+    colors: [HexColor('#000000'), HexColor('#263238')],
     begin: Alignment.bottomCenter,
     end: Alignment.topRight,
   );

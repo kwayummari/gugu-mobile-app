@@ -43,14 +43,35 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'GUGU BEAUTY SALOONv',
       theme: ThemeData(
-        cardColor: AppConst.primary,
-        highlightColor: AppConst.primary,
-        splashColor: AppConst.primary,
+        cardColor: Colors.white,
+        scaffoldBackgroundColor: Colors.white,
+        canvasColor: Colors.white,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+          surfaceTintColor: Colors.transparent,
+        ),
+        highlightColor: const Color(0x1F263238),
+        splashColor: const Color(0x1F263238),
         primaryColor: AppConst.primary,
         visualDensity: VisualDensity.adaptivePlatformDensity,
         colorScheme: ColorScheme.fromSwatch(
           primarySwatch: createMaterialColor(AppConst.primary),
-        ).copyWith(surface: AppConst.primary),
+        ).copyWith(
+          surface: Colors.white,
+          onSurface: Colors.black,
+          surfaceTint: Colors.transparent,
+          primaryContainer: const Color(0xFFF3F4F6),
+          secondaryContainer: const Color(0xFFF3F4F6),
+          tertiary: AppConst.primary,
+          tertiaryContainer: const Color(0xFFF3F4F6),
+          surfaceContainerLowest: Colors.white,
+          surfaceContainerLow: const Color(0xFFF9FAFB),
+          surfaceContainer: const Color(0xFFF3F4F6),
+          surfaceContainerHigh: const Color(0xFFE5E7EB),
+          surfaceContainerHighest: const Color(0xFFD1D5DB),
+          errorContainer: const Color(0xFFF3F4F6),
+        ),
         // Make all buttons outlined by default
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ButtonStyle(
