@@ -10,7 +10,7 @@ import 'package:gugu/src/widgets/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Expenses extends StatefulWidget {
-  const Expenses({Key? key}) : super(key: key);
+  const Expenses({super.key});
 
   @override
   State<Expenses> createState() => _ExpensesState();
@@ -34,6 +34,7 @@ class _ExpensesState extends State<Expenses> {
     final SharedPreferences sharedPreferences =
         await SharedPreferences.getInstance();
     var name = sharedPreferences.getString('name');
+    if (!mounted) return name ?? '';
     setState(() {
       fullname = name.toString();
     });
@@ -69,7 +70,7 @@ class _ExpensesState extends State<Expenses> {
                     weight: FontWeight.w400,
                   ),
                   AppText(
-                    txt: '${amount.text}',
+                    txt: amount.text,
                     size: screenWidth * 0.038,
                     color: AppConst.black,
                     weight: FontWeight.w600,
@@ -85,7 +86,7 @@ class _ExpensesState extends State<Expenses> {
               ),
               SizedBox(height: 4),
               AppText(
-                txt: '${description.text}',
+                txt: description.text,
                 size: screenWidth * 0.035,
                 color: AppConst.black,
                 weight: FontWeight.w400,
@@ -154,6 +155,13 @@ class _ExpensesState extends State<Expenses> {
         isLoading = false;
       });
     }
+  }
+
+  @override
+  void dispose() {
+    amount.dispose();
+    description.dispose();
+    super.dispose();
   }
 
   @override

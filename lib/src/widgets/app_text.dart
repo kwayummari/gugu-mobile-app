@@ -1,43 +1,36 @@
-// ignore_for_file: must_be_immutable
-
 import 'package:flutter/material.dart';
 
 class AppText extends StatelessWidget {
   final String? txt;
   final TextAlign? align;
-  var color;
-  var weight;
-  double size;
-  TextDecoration? textdecoration;
+  final Color? color;
+  final FontWeight? weight;
+  final double size;
+  final TextDecoration? textdecoration;
   final TextOverflow? overflow;
   final bool? softWrap;
-  AppText(
-      {Key? key,
-      required this.txt,
-      this.color,
-      this.align,
-      this.weight,
-      this.overflow,
-      this.textdecoration,
-      required this.size,
-      this.softWrap
-      })
-      : super(key: key);
-
+  const AppText({
+    super.key,
+    required this.txt,
+    this.color,
+    this.align,
+    this.weight,
+    this.overflow,
+    this.textdecoration,
+    required this.size,
+    this.softWrap,
+  });
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      txt.toString(),
-      textAlign: align ?? null,
-      softWrap: softWrap,
-      overflow: overflow ?? null,
-      style: TextStyle(
-        decoration: textdecoration,
-        color: color,
-        fontSize: size,
-        fontFamily: 'OpenSans',
-        fontWeight: weight,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    txt ?? '',
+    textAlign: align,
+    softWrap: softWrap,
+    overflow: overflow,
+    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+      decoration: textdecoration,
+      color: color,
+      fontSize: size,
+      fontWeight: weight,
+    ),
+  );
 }

@@ -1,9 +1,12 @@
+import 'package:gugu/src/widgets/printableData.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:gugu/src/gateway/categories.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:gugu/src/widgets/app_input_text.dart';
+import 'package:gugu/src/widgets/app_card.dart';
+import 'package:gugu/src/widgets/app_button.dart';
+import 'package:gugu/src/functions/moneyFormatter.dart';
 
 class ContentsById extends StatefulWidget {
   final dynamic styleId;
@@ -26,6 +29,7 @@ class _ServiceLine {
   String? workerId;
   List<Map<String, dynamic>> workers = [];
   bool loading = false;
+  final search = TextEditingController();
 }
 
 class _ContentsByIdState extends State<ContentsById> {
@@ -35,6 +39,7 @@ class _ContentsByIdState extends State<ContentsById> {
   final List<_ServiceLine> _lines = [_ServiceLine()];
   List<Map<String, dynamic>> _services = [];
   bool _loading = true, _saving = false;
+  int _stage = 0;
   String? _error;
   late final String _receipt =
       (100000 + Random.secure().nextInt(900000)).toString();
@@ -42,13 +47,7 @@ class _ContentsByIdState extends State<ContentsById> {
       '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1000000000)}';
   Map<String, dynamic>? _saved;
   double _amount(dynamic value) => double.tryParse(value.toString()) ?? 0;
-  String _money(dynamic value) => 'TZS ${_amount(value).toStringAsFixed(2)}';
-  String _category(dynamic value) =>
-      value == 'washing'
-          ? 'Washing'
-          : value == 'kuchambua'
-          ? 'Kuchambua'
-          : 'Hairstyle';
+  String _money(dynamic value) => formatMoney(value);
   Map<String, dynamic>? _service(_ServiceLine line) {
     for (final service in _services) {
       if (service['id'].toString() == line.serviceId) return service;
@@ -80,11 +79,12 @@ class _ContentsByIdState extends State<ContentsById> {
         await _selectService(_lines.first, widget.styleId.toString());
       }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = error.toString();
           _loading = false;
         });
+      }
     }
   }
 
@@ -107,11 +107,12 @@ class _ContentsByIdState extends State<ContentsById> {
         line.loading = false;
       });
     } catch (error) {
-      if (mounted && _lines.contains(line) && line.serviceId == id)
+      if (mounted && _lines.contains(line) && line.serviceId == id) {
         setState(() {
           _error = error.toString();
           line.loading = false;
         });
+      }
     }
   }
 
@@ -126,6 +127,9 @@ class _ContentsByIdState extends State<ContentsById> {
     if (!enabled) {
       setState(() {
         _lines.removeWhere(existing.contains);
+        for (final line in existing) {
+          line.search.dispose();
+        }
       });
       return;
     }
@@ -139,7 +143,14 @@ class _ContentsByIdState extends State<ContentsById> {
   }
 
   Future<void> _submit() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving ||
+        _stage != 3 ||
+        _lines.any(
+          (line) =>
+              line.serviceId == null || line.workerId == null || line.loading,
+        )) {
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -167,357 +178,428 @@ class _ContentsByIdState extends State<ContentsById> {
         _saved = Map<String, dynamic>.from(result['order']);
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = error.toString();
         });
+      }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
         });
+      }
     }
   }
 
   Future<void> _print() async {
-    final order = _saved!;
-    final document = pw.Document();
-    document.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat(
-          58 * PdfPageFormat.mm,
-          240 * PdfPageFormat.mm,
-        ),
-        margin: const pw.EdgeInsets.all(8),
-        build:
-            (_) => [
-              pw.Text(
-                'GUGU BEAUTY SALOON',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              ),
-              pw.Text('Receipt: ${order['receiptNumber']}'),
-              pw.Text('Customer: ${order['name']}'),
-              pw.Text('Phone: ${order['phone']}'),
-              pw.Text('Business date: ${order['date']}'),
-              pw.Divider(),
-              ...List<Map<String, dynamic>>.from(order['services']).expand(
-                (line) => [
-                  pw.Text('${line['name']}'),
-                  pw.Text('Worker: ${line['workerName']}'),
-                  pw.Text(_money(line['amount'])),
-                  pw.SizedBox(height: 6),
-                ],
-              ),
-              pw.Divider(),
-              pw.Text(
-                'TOTAL: ${_money(order['totalAmount'])}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-              ),
-              pw.Text('Thank you for choosing Gugu Beauty Saloon.'),
-            ],
-      ),
-    );
-    await Printing.layoutPdf(onLayout: (_) => document.save());
+    await Printing.layoutPdf(onLayout: (_) => buildReceiptPdf(_saved!));
   }
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    for (final line in _lines) {
+      line.search.dispose();
+    }
     super.dispose();
   }
 
+  double get _total => _lines.fold(
+    0.0,
+    (sum, line) => sum + _amount(_service(line)?['amount'] ?? 0),
+  );
+  bool get _ready =>
+      !_saving &&
+      (_stage == 0
+          ? _lines.first.workerId != null && !_lines.first.loading
+          : _lines.every((line) => line.workerId != null && !line.loading));
+  String _workerName(_ServiceLine line) {
+    for (final worker in line.workers) {
+      if (worker['hairdresserId'].toString() == line.workerId) {
+        return worker['hairDresserName'].toString();
+      }
+    }
+    return '';
+  }
+
+  void _back() {
+    if (_saving) return;
+    if (_stage == 0) {
+      Navigator.maybePop(context);
+      return;
+    }
+    setState(() {
+      _stage--;
+      _error = null;
+    });
+  }
+
+  void _next() {
+    if (!_ready) return;
+    if (_stage == 2 && !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _stage++;
+      _error = null;
+    });
+  }
+
+  Widget _workerCards(_ServiceLine line) {
+    final type = _service(line)?['service_type'] ?? 'hairdressing';
+    final label =
+        type == 'washing'
+            ? 'Search washers'
+            : type == 'kuchambua'
+            ? 'Search wachambuzi'
+            : 'Search hairdressers';
+    final query = line.search.text.trim().toLowerCase();
+    final workers = line.workers
+        .where(
+          (worker) => worker['hairDresserName']
+              .toString()
+              .toLowerCase()
+              .contains(query),
+        )
+        .toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInputText.search(
+          key: ValueKey('worker-search-${line.serviceId}'),
+          controller: line.search,
+          label: label,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 16),
+        if (line.loading)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (line.workers.isEmpty) ...[
+          const Text(
+            'No workers with the matching role are available at this branch.',
+          ),
+          TextButton(
+            onPressed: () => _selectService(line, line.serviceId),
+            child: const Text('Retry workers'),
+          ),
+        ] else if (workers.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'No workers match your search.',
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 600 ? 3 : 2;
+              final width =
+                  (constraints.maxWidth - 12 * (columns - 1)) / columns;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final worker in workers)
+                    SizedBox(
+                      width: width,
+                      height:
+                          164 *
+                          MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1).clamp(1.0, 1.5),
+                      child: AppCard(
+                        selected:
+                            line.workerId == worker['hairdresserId'].toString(),
+                        semanticLabel: worker['hairDresserName'].toString(),
+                        onTap:
+                            _saving
+                                ? null
+                                : () => setState(() {
+                                  line.workerId =
+                                      worker['hairdresserId'].toString();
+                                  _error = null;
+                                }),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              line.workerId ==
+                                      worker['hairdresserId'].toString()
+                                  ? Icons.check_circle
+                                  : Icons.person_outline,
+                              size: 40,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              worker['hairDresserName'].toString(),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _extras() => [
+    const Text(
+      'Add washing or kuchambua only if the customer wants it. Assign a worker to each selected extra.',
+    ),
+    for (final type in ['washing', 'kuchambua'])
+      if (_service(_lines.first)?['service_type'] != type) ...[
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            type == 'washing' ? 'Washing (optional)' : 'Kuchambua (optional)',
+          ),
+          subtitle: Text(
+            _addons(type).length == 1
+                ? _money(_addons(type).single['amount'])
+                : 'Configure one service for this add-on in admin.',
+          ),
+          value: _lines.any((line) => _service(line)?['service_type'] == type),
+          onChanged:
+              _addons(type).length == 1 && !_saving
+                  ? (value) => _toggleAddon(type, value ?? false)
+                  : null,
+        ),
+        for (final line in _lines.skip(1))
+          if (_service(line)?['service_type'] == type) ...[
+            Text(
+              type == 'washing' ? 'Select washer' : 'Select mchambuzi',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            _workerCards(line),
+          ],
+      ],
+  ];
+  List<Widget> _review() => [
+    Text(
+      'Customer: ${_name.text.trim()}',
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    Text('Phone: ${_phone.text.trim()}'),
+    const Divider(),
+    for (final line in _lines)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(_service(line)?['name'].toString() ?? ''),
+        subtitle: Text('Worker: ${_workerName(line)}'),
+        trailing: Text(_money(_service(line)?['amount'])),
+      ),
+    const Divider(),
+    const Text(
+      'Check the customer, services and workers. The order is saved only when you tap Confirm order.',
+    ),
+  ];
   @override
   Widget build(BuildContext context) {
-    final total = _lines.fold<double>(
-      0,
-      (sum, line) => sum + _amount(_service(line)?['amount'] ?? 0),
-    );
-    return Scaffold(
-      appBar: AppBar(title: Text(_saved == null ? 'New order' : 'Order saved')),
-      body: SafeArea(
-        child:
-            _loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Text(
+    final service = _service(_lines.first);
+    final workerTitle =
+        (service?['service_type'] ?? 'hairdressing') == 'hairdressing'
+            ? 'Select hairdresser'
+            : service?['service_type'] == 'washing'
+            ? 'Select washer'
+            : 'Select mchambuzi';
+    final titles = [
+      workerTitle,
+      'Extra services',
+      'Customer details',
+      'Confirm order',
+    ];
+    return PopScope(
+      canPop: !_saving && (_stage == 0 || _saved != null),
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: Text(_saved == null ? titles[_stage] : 'Order saved'),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          leading: IconButton(
+            onPressed:
+                _saving
+                    ? null
+                    : _saved != null
+                    ? () => Navigator.maybePop(context)
+                    : _back,
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back),
+          ),
+        ),
+        body: SafeArea(
+          child:
+              _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                    key: ValueKey('checkout-stage-$_stage'),
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      if (_error != null)
+                        Text(
                           _error!,
                           style: const TextStyle(color: Colors.red),
                         ),
-                      ),
-                    if (_saved != null) ...[
-                      Text(
-                        'Receipt ${_saved!['receiptNumber']}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      Text('${_saved!['name']} · ${_saved!['phone']}'),
-                      ...List<Map<String, dynamic>>.from(
-                        _saved!['services'],
-                      ).map(
-                        (line) => ListTile(
-                          title: Text(line['name'].toString()),
-                          subtitle: Text(
-                            '${_category(line['serviceType'])} · ${line['workerName']}',
-                          ),
-                          trailing: Text(_money(line['amount'])),
+                      if (_saved != null) ...[
+                        Text(
+                          'Receipt ${_saved!['receiptNumber']}',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      ),
-                      Text(
-                        'Total: ${_money(_saved!['totalAmount'])}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton.icon(
-                        onPressed: _print,
-                        icon: const Icon(Icons.print),
-                        label: const Text('Print receipt'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Done'),
-                      ),
-                    ] else if (_services.isEmpty) ...[
-                      const Text(
-                        'No services are configured for this branch. Add services and prices in admin first.',
-                      ),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
-                    ] else
-                      Form(
-                        key: _formKey,
-                        child: AbsorbPointer(
-                          absorbing: _saving,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Choose a hairstyle, washing or kuchambua. You can order washing or kuchambua alone, or add them to a hairstyle on one receipt.',
-                              ),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                controller: _name,
-                                decoration: InputDecoration(
-                                  labelText: 'Customer name',
+                        Text('${_saved!['name']} · ${_saved!['phone']}'),
+                        for (final line in List<Map<String, dynamic>>.from(
+                          _saved!['services'],
+                        ))
+                          ListTile(
+                            title: Text(line['name'].toString()),
+                            subtitle: Text('Worker: ${line['workerName']}'),
+                            trailing: Text(_money(line['amount'])),
+                          ),
+                        Text(
+                          'Total: ${_money(_saved!['totalAmount'])}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: _print,
+                          icon: const Icon(Icons.print),
+                          label: const Text('Print receipt'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.maybePop(context),
+                          child: const Text('Done'),
+                        ),
+                      ] else if (service == null) ...[
+                        const Text(
+                          'The selected service is unavailable. Go back and select a service.',
+                        ),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Retry'),
+                        ),
+                      ] else ...[
+                        Text(
+                          'Step ${_stage + 2} of 5',
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                        LinearProgressIndicator(
+                          value: (_stage + 2) / 5,
+                          color: Theme.of(context).colorScheme.primary,
+                          backgroundColor: const Color(0xFFE5E7EB),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          service['name'].toString(),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 16),
+                        if (_stage == 0) ...[
+                          Text(
+                            'Choose the worker for this service. ${_money(service['amount'])}',
+                          ),
+                          const SizedBox(height: 16),
+                          _workerCards(_lines.first),
+                        ],
+                        if (_stage == 1) ..._extras(),
+                        if (_stage == 2)
+                          Form(
+                            key: _formKey,
+                            child: Column(
+                              children: [
+                                AppInputText(
+                                  textfieldcontroller: _name,
+                                  label: 'Customer name',
+                                  validate:
+                                      (value) =>
+                                          value == null || value.trim().isEmpty
+                                              ? 'Enter the customer name'
+                                              : null,
                                 ),
-                                validator:
-                                    (value) =>
-                                        value == null || value.trim().isEmpty
-                                            ? 'Enter the customer name'
-                                            : null,
-                              ),
-                              TextFormField(
-                                controller: _phone,
-                                keyboardType: TextInputType.phone,
-                                decoration: InputDecoration(labelText: 'Phone'),
-                                validator:
-                                    (value) =>
-                                        value == null ||
-                                                !RegExp(
-                                                  r'^\+?\d[\d\s-]{7,28}$',
-                                                ).hasMatch(value.trim())
-                                            ? 'Enter a valid phone number'
-                                            : null,
-                              ),
-                              ..._lines.asMap().entries.map((entry) {
-                                final line = entry.value,
-                                    service = _service(entry.value);
-                                return Card(
-                                  key: ObjectKey(line),
-                                  margin: const EdgeInsets.only(top: 16),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          entry.key == 0
-                                              ? 'Selected service'
-                                              : _category(
-                                                service?['service_type'],
-                                              ),
-                                          style:
-                                              Theme.of(
-                                                context,
-                                              ).textTheme.titleMedium,
-                                        ),
-                                        if (entry.key == 0)
-                                          DropdownButtonFormField<String>(
-                                            // Keep compatibility with the Flutter versions supported by this project.
-                                            // ignore: deprecated_member_use
-                                            value: line.serviceId,
-                                            isExpanded: true,
-                                            decoration: InputDecoration(
-                                              labelText: 'Service',
-                                            ),
-                                            items:
-                                                _services
-                                                    .where(
-                                                      (service) =>
-                                                          !_lines.any(
-                                                            (other) =>
-                                                                other != line &&
-                                                                other.serviceId ==
-                                                                    service['id']
-                                                                        .toString(),
-                                                          ),
-                                                    )
-                                                    .map(
-                                                      (
-                                                        service,
-                                                      ) => DropdownMenuItem(
-                                                        value:
-                                                            service['id']
-                                                                .toString(),
-                                                        child: Text(
-                                                          '${service['name']} · ${_category(service['service_type'])}',
-                                                          overflow:
-                                                              TextOverflow
-                                                                  .ellipsis,
-                                                        ),
-                                                      ),
-                                                    )
-                                                    .toList(),
-                                            onChanged:
-                                                (id) =>
-                                                    _selectService(line, id),
-                                            validator:
-                                                (value) =>
-                                                    value == null
-                                                        ? 'Choose a service'
-                                                        : null,
-                                          )
-                                        else
-                                          Text(
-                                            service?['name']?.toString() ?? '',
-                                          ),
-                                        if (line.loading)
-                                          const LinearProgressIndicator(),
-                                        DropdownButtonFormField<String>(
-                                          // ignore: deprecated_member_use
-                                          value: line.workerId,
-                                          isExpanded: true,
-                                          decoration: InputDecoration(
-                                            labelText:
-                                                (service?['service_type'] ??
-                                                            'hairdressing') ==
-                                                        'hairdressing'
-                                                    ? 'Hairdresser'
-                                                    : service?['service_type'] ==
-                                                        'washing'
-                                                    ? 'Washer'
-                                                    : 'Mchambuzi',
-                                          ),
-                                          items:
-                                              line.workers
-                                                  .map(
-                                                    (
-                                                      worker,
-                                                    ) => DropdownMenuItem(
-                                                      value:
-                                                          worker['hairdresserId']
-                                                              .toString(),
-                                                      child: Text(
-                                                        worker['hairDresserName']
-                                                            .toString(),
-                                                        overflow:
-                                                            TextOverflow
-                                                                .ellipsis,
-                                                      ),
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                          onChanged:
-                                              line.loading
-                                                  ? null
-                                                  : (id) => setState(() {
-                                                    line.workerId = id;
-                                                  }),
-                                          validator:
-                                              (value) =>
-                                                  value == null
-                                                      ? 'Choose an eligible worker'
-                                                      : null,
-                                        ),
-                                        if (line.serviceId != null &&
-                                            !line.loading &&
-                                            line.workers.isEmpty)
-                                          const Text(
-                                            'No eligible workers. Enable a worker for this service in admin.',
-                                          ),
-                                        if (service != null)
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 12,
-                                            ),
-                                            child: Text(
-                                              'Price: ${_money(service['amount'])} · Worker pay: ${_money(service['hairDresserAmount'])}',
-                                            ),
-                                          ),
-                                        if (entry.key > 0)
-                                          TextButton(
-                                            onPressed:
-                                                () => setState(() {
-                                                  _lines.remove(line);
-                                                }),
-                                            child: const Text('Remove service'),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }),
-                              for (final type in ['washing', 'kuchambua'])
-                                if (_service(_lines.first)?['service_type'] !=
-                                    type)
-                                  CheckboxListTile(
-                                    title: Text(
-                                      type == 'washing'
-                                          ? 'Washing (optional)'
-                                          : 'Kuchambua (optional)',
-                                    ),
-                                    subtitle: Text(
-                                      _addons(type).length == 1
-                                          ? _money(
-                                            _addons(type).single['amount'],
-                                          )
-                                          : 'Configure one service for this add-on in admin.',
-                                    ),
-                                    value: _lines.any(
-                                      (line) =>
-                                          _service(line)?['service_type'] ==
-                                          type,
-                                    ),
-                                    onChanged:
-                                        _addons(type).length == 1 && !_saving
-                                            ? (value) => _toggleAddon(
-                                              type,
-                                              value ?? false,
-                                            )
-                                            : null,
-                                  ),
-                              Text(
-                                'Total: ${_money(total)}',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                onPressed:
-                                    _saving ||
-                                            _lines.any((line) => line.loading)
-                                        ? null
-                                        : _submit,
-                                child: Text(_saving ? 'Saving…' : 'Save order'),
-                              ),
-                            ],
+                                const SizedBox(height: 16),
+                                AppInputText(
+                                  textfieldcontroller: _phone,
+                                  label: 'Phone',
+                                  isPhone: true,
+                                  validate:
+                                      (value) =>
+                                          value == null ||
+                                                  !RegExp(
+                                                    r'^\+?\d[\d\s-]{7,28}$',
+                                                  ).hasMatch(value.trim())
+                                              ? 'Enter a valid phone number'
+                                              : null,
+                                ),
+                              ],
+                            ),
                           ),
+                        if (_stage == 3) ..._review(),
+                      ],
+                    ],
+                  ),
+        ),
+        bottomNavigationBar:
+            _saved != null || _loading || service == null
+                ? null
+                : SafeArea(
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Total: ${_money(_total)}',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      ),
-                  ],
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            OutlinedButton(
+                              onPressed: _saving ? null : _back,
+                              child: const Text('Back'),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: AppButton(
+                                onPress:
+                                    _ready
+                                        ? (_stage == 3 ? _submit : _next)
+                                        : null,
+                                label:
+                                    _saving
+                                        ? 'Saving…'
+                                        : _stage == 3
+                                        ? 'Confirm order'
+                                        : _stage == 2
+                                        ? 'Review order'
+                                        : 'Continue',
+                                bcolor: Theme.of(context).colorScheme.primary,
+                                textColor:
+                                    Theme.of(context).colorScheme.primary,
+                                borderRadius: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
       ),
     );

@@ -1,341 +1,167 @@
 import 'package:flutter/material.dart';
-import 'package:gugu/src/utils/constants/app_const.dart';
-import 'package:gugu/src/utils/routes/route-names.dart';
-import 'package:gugu/src/widgets/app_base_screen.dart';
-import 'package:gugu/src/widgets/app_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:gugu/src/utils/routes/route-names.dart';
+import 'package:gugu/src/widgets/app_card.dart';
+import 'package:gugu/src/widgets/app_detail_card.dart';
+import 'package:gugu/src/widgets/app_listTile.dart';
+import 'package:gugu/src/widgets/app_snackbar.dart';
 
 class Settings extends StatefulWidget {
-  const Settings({super.key});
-
+  final String title;
+  const Settings({super.key, this.title = 'Settings'});
   @override
   State<Settings> createState() => _SettingsState();
 }
 
 class _SettingsState extends State<Settings> {
-  String? fullname;
-  String? email;
-  String? phone;
-
+  Map<String, dynamic>? _user;
+  bool _signingOut = false;
+  String? _error;
   @override
   void initState() {
     super.initState();
-    loadUserData();
+    _load();
   }
 
-  void loadUserData() async {
-    final SharedPreferences sharedPreferences =
-        await SharedPreferences.getInstance();
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _user = {
+          'name': prefs.getString('name'),
+          'email': prefs.getString('email'),
+          'phone': prefs.getString('phone'),
+        };
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = 'Could not load account information.';
+        });
+      }
+    }
+  }
+
+  Future<void> _open(Uri uri) async {
+    try {
+      if (!await launchUrl(uri)) throw Exception('Cannot open link');
+    } catch (_) {
+      if (mounted) {
+        AppSnackbar(
+          isError: true,
+          response: 'Could not open this link. Please try again.',
+        ).show(context);
+      }
+    }
+  }
+
+  Future<void> _signOut() async {
+    if (_signingOut) return;
     setState(() {
-      fullname = sharedPreferences.getString('name');
-      email = sharedPreferences.getString('email');
-      phone = sharedPreferences.getString('phone');
+      _signingOut = true;
     });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RouteNames.login,
+        (_) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _signingOut = false;
+          _error = 'Could not sign out. Please retry.';
+        });
+      }
+    }
   }
 
-  Future<void> phoneCall() async {
-    final Uri launchUri = Uri(scheme: 'tel', path: '0762996305');
-    await launchUrl(launchUri);
-  }
-
-  Future<void> signOut() async {
-    final SharedPreferences sharedPreferences =
-        await SharedPreferences.getInstance();
-    await sharedPreferences.clear();
-    Navigator.pushReplacementNamed(context, RouteNames.login);
+  String _value(String field) {
+    final value = _user?[field]?.toString().trim();
+    return value == null || value.isEmpty ? 'Not provided' : value;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return AppBaseScreen(
-      isFlexible: true,
-      showAppBar: true,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: AppConst.white,
-        elevation: 0,
-        title: AppText(
-          txt: 'Settings',
-          size: screenWidth * 0.045,
-          weight: FontWeight.w600,
-          color: AppConst.black,
-        ),
-        centerTitle: true,
-      ),
-      bgcolor: AppConst.white,
-      isvisible: false,
-      backgroundImage: false,
-      backgroundAuth: false,
-      padding: EdgeInsets.all(0),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: screenHeight * 0.025),
-
-              // Account Information Section
-              AppText(
-                txt: 'Account Information',
-                size: screenWidth * 0.035,
-                color: AppConst.grey,
-                weight: FontWeight.w500,
-              ),
-              SizedBox(height: screenHeight * 0.015),
-
-              // Full Name
-              Container(
-                padding: EdgeInsets.all(screenWidth * 0.04),
-                decoration: BoxDecoration(
-                  color: AppConst.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppConst.grey.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AppText(
-                      txt: 'Full Name',
-                      size: screenWidth * 0.038,
-                      color: AppConst.black,
-                      weight: FontWeight.w600,
-                    ),
-                    Flexible(
-                      child: Text(
-                        fullname ?? 'Loading...',
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.035,
-                          color: AppConst.grey,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: screenHeight * 0.015),
-
-              // Email
-              Container(
-                padding: EdgeInsets.all(screenWidth * 0.04),
-                decoration: BoxDecoration(
-                  color: AppConst.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppConst.grey.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AppText(
-                      txt: 'Email',
-                      size: screenWidth * 0.038,
-                      color: AppConst.black,
-                      weight: FontWeight.w600,
-                    ),
-                    Flexible(
-                      child: Text(
-                        email?.isNotEmpty == true ? email! : 'N/A',
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.035,
-                          color: AppConst.grey,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: screenHeight * 0.015),
-
-              // Phone
-              Container(
-                padding: EdgeInsets.all(screenWidth * 0.04),
-                decoration: BoxDecoration(
-                  color: AppConst.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppConst.grey.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    AppText(
-                      txt: 'Phone',
-                      size: screenWidth * 0.038,
-                      color: AppConst.black,
-                      weight: FontWeight.w600,
-                    ),
-                    Flexible(
-                      child: Text(
-                        phone?.isNotEmpty == true ? phone! : 'N/A',
-                        textAlign: TextAlign.right,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.035,
-                          color: AppConst.grey,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: screenHeight * 0.03),
-
-              // Actions Section
-              AppText(
-                txt: 'Actions',
-                size: screenWidth * 0.035,
-                color: AppConst.grey,
-                weight: FontWeight.w500,
-              ),
-              SizedBox(height: screenHeight * 0.015),
-
-              // Contact Us
-              Container(
-                margin: EdgeInsets.only(bottom: screenHeight * 0.015),
-                decoration: BoxDecoration(
-                  color: AppConst.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppConst.grey.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: ListTile(
-                  onTap: () => phoneCall(),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: screenWidth * 0.04,
-                    vertical: screenHeight * 0.005,
-                  ),
-                  leading: Container(
-                    padding: EdgeInsets.all(screenWidth * 0.02),
-                    decoration: BoxDecoration(
-                      color: AppConst.primary.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.phone_outlined,
-                      color: AppConst.primary,
-                      size: screenWidth * 0.05,
-                    ),
-                  ),
-                  title: AppText(
-                    txt: 'Contact Support',
-                    size: screenWidth * 0.038,
-                    weight: FontWeight.w600,
-                    color: AppConst.black,
-                  ),
-                  subtitle: AppText(
-                    txt: 'Get help and support',
-                    size: screenWidth * 0.03,
-                    color: AppConst.grey,
-                  ),
-                ),
-              ),
-
-              // Sign Out
-              Container(
-                decoration: BoxDecoration(
-                  color: AppConst.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.red.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: ListTile(
-                  onTap: signOut,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: screenWidth * 0.04,
-                    vertical: screenHeight * 0.005,
-                  ),
-                  leading: Container(
-                    padding: EdgeInsets.all(screenWidth * 0.02),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.logout,
-                      color: Colors.red,
-                      size: screenWidth * 0.05,
-                    ),
-                  ),
-                  title: AppText(
-                    txt: 'Sign Out',
-                    size: screenWidth * 0.038,
-                    weight: FontWeight.w600,
-                    color: Colors.red,
-                  ),
-                  subtitle: AppText(
-                    txt: 'Sign out of your account',
-                    size: screenWidth * 0.03,
-                    color: AppConst.grey,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: screenHeight * 0.04),
-
-              // Footer
-              Center(
-                child: GestureDetector(
-                  onTap:
-                      () => launchUrl(Uri.parse('https://aurorawavelabs.com')),
-                  child: RichText(
-                    textAlign: TextAlign.center,
-                    text: TextSpan(
-                      children: <TextSpan>[
-                        TextSpan(
-                          text: 'Designed and Maintained by\n',
-                          style: TextStyle(
-                            fontSize: screenWidth * 0.028,
-                            color: AppConst.grey,
-                          ),
-                        ),
-                        TextSpan(
-                          text: 'Aurorawave Labs',
-                          style: TextStyle(
-                            color: AppConst.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: screenWidth * 0.028,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              SizedBox(height: screenHeight * 0.03),
-            ],
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.white,
+    appBar: AppBar(
+      title: Text(widget.title),
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (_error != null) ...[
+            Text(_error!, style: const TextStyle(color: Colors.red)),
+            TextButton(onPressed: _load, child: const Text('Retry')),
+          ],
+          if (_user == null && _error == null)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            AppDetailCard(
+              title: 'Account information',
+              data: _user,
+              columns: [
+                AppDetailColumn(header: 'Full name', value: _value('name')),
+                AppDetailColumn(header: 'Email', value: _value('email')),
+                AppDetailColumn(header: 'Phone', value: _value('phone')),
+              ],
+            ),
+          const SizedBox(height: 24),
+          Text(
+            'Help and account',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
-        ),
+          const SizedBox(height: 12),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                AppListTile(
+                  leading: Icon(
+                    Icons.support_agent,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Contact Support'),
+                  subTitle: const Text('Get help and support'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _open(Uri(scheme: 'tel', path: '0762996305')),
+                ),
+                AppListTile(
+                  leading: const Icon(Icons.logout, color: Colors.red),
+                  title: Text(
+                    _signingOut ? 'Signing out…' : 'Sign Out',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  subTitle: const Text('Sign out of your account'),
+                  onTap: _signingOut ? null : _signOut,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          TextButton(
+            onPressed: () => _open(Uri.parse('https://aurorawavelabs.com')),
+            child: const Text(
+              'Designed and maintained by Aurorawave Labs',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

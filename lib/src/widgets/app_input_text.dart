@@ -1,138 +1,131 @@
-import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:flutter/material.dart';
-import 'package:gugu/src/widgets/app_text.dart';
+import 'package:gugu/src/utils/constants/app_const.dart';
 
 class AppInputText extends StatelessWidget {
   final TextEditingController? textfieldcontroller;
   final String? label;
   final Icon? icon;
-  final Color? fillcolor;
-  final Color? textsColor;
+  final Color? fillcolor, textsColor;
   final IconButton? suffixicon;
-  final bool obscure;
-  final Function? validate;
-  final Function(String)? onChange;
-  final bool ispassword;
-  final bool isemail;
-  final bool? enabled;
-  final bool? isPhone;
+  final bool obscure, ispassword, isemail, requiredField, isSearch;
+  final bool? enabled, isPhone;
   final double? circle;
-  final labelWeight;
+  final FontWeight? labelWeight;
   final TextInputType? keyboardType;
-  AppInputText(
-      {Key? key,
-      this.isPhone,
-      required this.textfieldcontroller,
-      required this.ispassword,
-      required this.isemail,
-      required this.fillcolor,
-      this.textsColor,
-      this.icon,
-      this.suffixicon,
-      this.onChange,
-      required this.label,
-      required this.obscure,
-      this.validate,
-      this.enabled,
-      this.circle,
-      this.keyboardType,
-      this.labelWeight})
-      : super(key: key);
+  final TextInputAction? textInputAction;
+  final FormFieldValidator<String>? validate;
+  final ValueChanged<String>? onChange;
+  const AppInputText({
+    super.key,
+    this.textfieldcontroller,
+    this.label,
+    this.icon,
+    this.fillcolor,
+    this.textsColor,
+    this.suffixicon,
+    this.obscure = false,
+    this.ispassword = false,
+    this.isemail = false,
+    this.requiredField = true,
+    this.isSearch = false,
+    this.enabled,
+    this.isPhone,
+    this.circle,
+    this.labelWeight,
+    this.keyboardType,
+    this.textInputAction,
+    this.validate,
+    this.onChange,
+  });
+  factory AppInputText.search({
+    Key? key,
+    required TextEditingController controller,
+    required ValueChanged<String> onChanged,
+    String label = 'Search',
+  }) => AppInputText(
+    key: key,
+    textfieldcontroller: controller,
+    label: label,
+    onChange: onChanged,
+    isSearch: true,
+    requiredField: false,
+    icon: const Icon(Icons.search),
+    textInputAction: TextInputAction.search,
+    suffixicon:
+        controller.text.isEmpty
+            ? null
+            : IconButton(
+              tooltip: 'Clear search',
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                controller.clear();
+                onChanged('');
+              },
+            ),
+  );
+  String? _validate(String? value) {
+    if (validate != null) return validate!(value);
+    if (isSearch || !requiredField && (value == null || value.trim().isEmpty)) {
+      return null;
+    }
+    final text = value ?? '';
+    if (text.trim().isEmpty) return 'This field cannot be empty';
+    if (isemail &&
+        !RegExp(r'^[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}$').hasMatch(text.trim())) {
+      return 'Please enter a valid email address';
+    }
+    if (isPhone == true &&
+        !RegExp(r'^\+?\d[\d\s-]{7,28}$').hasMatch(text.trim())) {
+      return 'Please enter a valid phone number';
+    }
+    if (ispassword &&
+        !RegExp(
+          r'^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$',
+        ).hasMatch(text)) {
+      return 'Use at least 8 characters, uppercase, lowercase, a number and a symbol';
+    }
+    return null;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 5, left: 0, right: 0),
-      child: TextFormField(
-        enabled: enabled ?? true,
-        style: TextStyle(
-          color: textsColor ?? AppConst.white,
-          fontSize: 15,
-        ),
-        onChanged: onChange,
-        obscureText: obscure,
-        obscuringCharacter: '•',
-        controller: textfieldcontroller,
-        keyboardType: keyboardType ?? TextInputType.text,
-        decoration: InputDecoration(
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: AppConst.grey.withOpacity(0.3), width: 1),
-          ),
-          label: AppText(
-            txt: label,
-            size: 14,
-            weight: labelWeight ?? FontWeight.w400,
-            color: AppConst.grey,
-          ),
-          filled: true,
-          fillColor: fillcolor,
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: AppConst.grey.withOpacity(0.2), width: 1),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: AppConst.grey.withOpacity(0.3), width: 1),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: AppConst.primary, width: 1.5),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: Colors.red.shade300, width: 1),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(circle ?? 8.0),
-            borderSide: BorderSide(color: Colors.red.shade400, width: 1.5),
-          ),
-          prefixIcon: icon,
-          suffixIcon: suffixicon,
-        ),
-        validator: (value) {
-          String pattern = r'([0][6,7]\d{8})';
-          RegExp passwordRegex = new RegExp(pattern);
-          RegExp emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-          RegExp regex = RegExp(
-              r'^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#\$&*~.]).{8,}$');
-          if (ispassword == true && isemail == false && isPhone == false) {
-            if (value!.isEmpty) {
-              return "This field cannot be empty";
-            }
-            if (!regex.hasMatch(value)) {
-              return 'Password should contain \n -at least one upper case \n -at least one lower case \n -at least one digit \n -at least one Special character \n -Must be at least 8 characters in length';
-            }
-            return null;
-          } else if (isemail == true &&
-              ispassword == false &&
-              isPhone == false) {
-            if (value!.isEmpty) {
-              return "This field cannot be empty";
-            }
-            if (!emailRegex.hasMatch(value)) {
-              return 'Please enter a valid email address';
-            }
-            return null;
-          } else if (isPhone == true &&
-              isemail == false &&
-              ispassword == false) {
-            if (value!.isEmpty) {
-              return "This field cannot be empty";
-            }
-            if (!passwordRegex.hasMatch(value)) {
-              return 'Please enter a valid phone number';
-            }
-            return null;
-          } else {
-            if (value!.isEmpty) {
-              return "This field cannot be empty";
-            }
-            return null;
-          }
-        },
+  Widget build(BuildContext context) => TextFormField(
+    enabled: enabled ?? true,
+    controller: textfieldcontroller,
+    style: TextStyle(
+      color: textsColor ?? Theme.of(context).colorScheme.onSurface,
+      fontSize: 16,
+    ),
+    onChanged: onChange,
+    obscureText: obscure,
+    keyboardType:
+        keyboardType ??
+        (isPhone == true
+            ? TextInputType.phone
+            : isemail
+            ? TextInputType.emailAddress
+            : TextInputType.text),
+    textInputAction: textInputAction,
+    autocorrect: !isSearch && !isemail && isPhone != true && !obscure,
+    decoration: InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(fontWeight: labelWeight),
+      filled: true,
+      fillColor: fillcolor ?? Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(circle ?? 12),
       ),
-    );
-  }
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(circle ?? 12),
+        borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(circle ?? 12),
+        borderSide: BorderSide(color: AppConst.primary, width: 1.5),
+      ),
+      prefixIcon: icon,
+      suffixIcon: suffixicon,
+    ),
+    validator: _validate,
+  );
 }

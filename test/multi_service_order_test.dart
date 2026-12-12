@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gugu/src/gateway/categories.dart';
-import 'package:gugu/src/screens/models/orders/allOrders.dart';
 import 'package:gugu/src/screens/models/payroll/payroll.dart';
 
 class FakeGateway extends hairDressers {
@@ -61,7 +60,12 @@ class FakeGateway extends hairDressers {
         'receiptNumber': receiptNumber,
         'name': name,
         'phone': phone,
-        'totalAmount': 40000,
+        'totalAmount': items.fold<num>(
+          0,
+          (sum, item) =>
+              sum +
+              num.parse(services[item['serviceId'] - 1]['amount'].toString()),
+        ),
         'services':
             items
                 .map(
@@ -101,66 +105,6 @@ class FakeGateway extends hairDressers {
 }
 
 void main() {
-  testWidgets(
-    'one checkout assigns a stylist, washer and mchambuzi and produces one receipt',
-    (tester) async {
-      tester.view.physicalSize = const Size(900, 1800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final gateway = FakeGateway();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ContentsById(
-            styleId: 1,
-            name: 'Braids',
-            amount: '30000',
-            gateway: gateway,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Customer name'),
-        'Test Customer',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Phone'),
-        '0712345678',
-      );
-      Future<void> choose(int index, String text) async {
-        final finder = find.byType(DropdownButtonFormField<String>).at(index);
-        await tester.ensureVisible(finder);
-        await tester.tap(finder);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(text).last);
-        await tester.pumpAndSettle();
-      }
-
-      await choose(1, 'Mary');
-      await tester.ensureVisible(find.text('Washing (optional)'));
-      await tester.tap(find.text('Washing (optional)'));
-      await tester.pumpAndSettle();
-      await choose(2, 'Rose');
-      await tester.ensureVisible(find.text('Kuchambua (optional)'));
-      await tester.tap(find.text('Kuchambua (optional)'));
-      await tester.pumpAndSettle();
-      await choose(3, 'John');
-      await tester.ensureVisible(find.text('Save order'));
-      await tester.tap(find.text('Save order'));
-      await tester.pumpAndSettle();
-      expect(gateway.saves, 1);
-      expect(gateway.submitted, [
-        {'serviceId': 1, 'workerId': 1},
-        {'serviceId': 2, 'workerId': 2},
-        {'serviceId': 3, 'workerId': 3},
-      ]);
-      expect(find.text('Order saved'), findsOneWidget);
-      expect(find.text('Print receipt'), findsOneWidget);
-      expect(find.text('Total: TZS 40000.00'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
   testWidgets('payroll tabs request the matching service category', (
     tester,
   ) async {

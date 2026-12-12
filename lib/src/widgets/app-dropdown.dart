@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:gugu/src/gateway/dropdown-service.dart';
+import 'package:flutter/material.dart';
 import 'package:gugu/src/utils/animations/shimmers/dropdown.dart';
 import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:gugu/src/widgets/app_text.dart';
@@ -22,7 +22,7 @@ class DropdownTextFormField extends StatefulWidget {
   String? valueHolder;
   final Function(String?)? onChanged;
 
-  DropdownTextFormField({
+  DropdownTextFormField({super.key,
     required this.labelText,
     this.icon,
     this.suffixicon,
@@ -67,8 +67,8 @@ class _DropdownTextFormFieldState extends State<DropdownTextFormField> {
   }
 
   Future<List<DropdownMenuItem<String>>> _getItems() async {
-    final dropdownService _dropdownService = await dropdownService();
-    final apiResponse = await _dropdownService.dropdownPost(
+    final service = dropdownService();
+    final apiResponse = await service.dropdownPost(
       context,
       widget.apiUrl,
     );
@@ -111,7 +111,7 @@ class _DropdownTextFormFieldState extends State<DropdownTextFormField> {
             final items = snapshot.data!;
             if (items.isNotEmpty) {
               return DropdownButtonFormField<String>(
-                value: _selectedValue,
+                initialValue: _selectedValue,
                 dropdownColor: widget.dropdownColor,
                 decoration: InputDecoration(
                   contentPadding: EdgeInsets.symmetric(
@@ -121,7 +121,7 @@ class _DropdownTextFormFieldState extends State<DropdownTextFormField> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(widget.circle ?? 8.0),
                     borderSide: BorderSide(
-                      color: AppConst.grey.withOpacity(0.3),
+                      color: AppConst.grey.withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),
@@ -139,14 +139,14 @@ class _DropdownTextFormFieldState extends State<DropdownTextFormField> {
                   disabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(widget.circle ?? 8.0),
                     borderSide: BorderSide(
-                      color: AppConst.grey.withOpacity(0.2),
+                      color: AppConst.grey.withValues(alpha: 0.2),
                       width: 1,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(widget.circle ?? 8.0),
                     borderSide: BorderSide(
-                      color: AppConst.grey.withOpacity(0.3),
+                      color: AppConst.grey.withValues(alpha: 0.3),
                       width: 1,
                     ),
                   ),

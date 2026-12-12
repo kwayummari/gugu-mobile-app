@@ -23,6 +23,13 @@ class _LoginState extends State<Login> {
   bool dont_show_password = true;
   final _formKey = GlobalKey<FormState>();
   @override
+  void dispose() {
+    name.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final myProvider = Provider.of<MyProvider>(context);
     final screenHeight = MediaQuery.of(context).size.height;
@@ -72,6 +79,11 @@ class _LoginState extends State<Login> {
                     textsColor: AppConst.black,
                     isemail: false,
                     textfieldcontroller: password,
+                    validate:
+                        (value) =>
+                            value == null || value.isEmpty
+                                ? 'Enter your password'
+                                : null,
                     ispassword: dont_show_password,
                     fillcolor: AppConst.white,
                     label: 'Password',

@@ -23,9 +23,9 @@ final Map<String, WidgetBuilder> routes = {
     final Map<String, dynamic>? args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
     return ContentsById(
-      name: args?['name'],
+      name: args?['name']?.toString() ?? 'Service',
       styleId: args?['styleId'],
-      amount: args?['amount'],
+      amount: args?['amount']?.toString() ?? '',
     );
   },
 };

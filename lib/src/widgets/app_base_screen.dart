@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:gugu/src/widgets/app_text.dart';
@@ -23,7 +22,7 @@ class AppBaseScreen extends StatefulWidget {
   final Color? iconColor;
 
   const AppBaseScreen({
-    Key? key,
+    super.key,
     required this.child,
     required this.isvisible,
     required this.isFlexible,
@@ -39,7 +38,7 @@ class AppBaseScreen extends StatefulWidget {
     this.appBarBgColor,
     this.iconColor,
     this.centerTitle,
-  }) : super(key: key);
+  });
 
   @override
   State<AppBaseScreen> createState() => _AppBaseScreenState();
@@ -48,7 +47,6 @@ class AppBaseScreen extends StatefulWidget {
 class _AppBaseScreenState extends State<AppBaseScreen> {
   var fullname;
   var roles;
-  static String branchId = dotenv.env['BRANCH_ID'] ?? '1';
   OverlayEntry? sideSheetOverlayEntry;
   final sideSheetOverlayLayerLink = LayerLink();
   bool isSidebarShown = false;
@@ -76,6 +74,7 @@ class _AppBaseScreenState extends State<AppBaseScreen> {
     final SharedPreferences sharedPreferences =
         await SharedPreferences.getInstance();
     var name = sharedPreferences.getString('name');
+    if (!mounted) return name ?? '';
     var role = 'Manager';
     setState(() {
       fullname = name.toString();
@@ -111,7 +110,7 @@ class _AppBaseScreenState extends State<AppBaseScreen> {
                                 color: AppConst.white,
                                 border: Border(
                                   bottom: BorderSide(
-                                    color: AppConst.grey.withOpacity(0.2),
+                                    color: AppConst.grey.withValues(alpha: 0.2),
                                     width: 1,
                                   ),
                                 ),
@@ -185,9 +184,9 @@ class _AppBaseScreenState extends State<AppBaseScreen> {
                   child: Image.asset('assets/intro.png', fit: BoxFit.cover),
                 ),
               if (widget.backgroundAuth == true)
-                Container(color: AppConst.black.withOpacity(0.85)),
+                Container(color: AppConst.black.withValues(alpha: 0.85)),
               if (widget.backgroundImage == true)
-                Container(color: AppConst.black.withOpacity(0.85)),
+                Container(color: AppConst.black.withValues(alpha: 0.85)),
               if (widget.isLoading == true)
                 Center(child: SpinKitCircle(color: AppConst.primary)),
               if (widget.isvisible == true)

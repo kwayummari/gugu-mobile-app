@@ -12,8 +12,8 @@ import 'package:responsive_framework/responsive_wrapper.dart';
 import 'package:responsive_framework/utils/scroll_behavior.dart';
 
 Future main() async {
-  await dotenv.load(fileName: ".env");
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -22,7 +22,7 @@ Future main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (context) => MyProvider(),
@@ -41,7 +41,7 @@ class MyApp extends StatelessWidget {
             ],
           ),
       debugShowCheckedModeBanner: false,
-      title: 'GUGU BEAUTY SALOONv',
+      title: 'Gugu Beauty',
       theme: ThemeData(
         cardColor: Colors.white,
         scaffoldBackgroundColor: Colors.white,

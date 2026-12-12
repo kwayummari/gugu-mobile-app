@@ -20,6 +20,7 @@ class loginService {
 
     // Try regular user login first
     final response = await api.post(context, 'login', data);
+    if (!context.mounted || response == null) return;
     final newResponse = jsonDecode(response.body);
     if (response.statusCode == 200) {
       myProvider.updateLoging(!myProvider.myLoging);
@@ -45,6 +46,7 @@ class loginService {
         await prefs.setString('authToken', newResponse['token']);
       }
 
+      if (!context.mounted) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
         RouteNames.bottomNavigationBar,

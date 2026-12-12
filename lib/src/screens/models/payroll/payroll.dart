@@ -1,6 +1,10 @@
+import 'package:gugu/src/utils/business_date.dart';
 import 'package:flutter/material.dart';
 import 'package:gugu/src/gateway/categories.dart';
 import 'package:intl/intl.dart';
+import 'package:gugu/src/functions/moneyFormatter.dart';
+import 'package:gugu/src/widgets/app_input_text.dart';
+import 'package:gugu/src/widgets/app_listTile.dart';
 
 class Payroll extends StatefulWidget {
   final hairDressers? gateway;
@@ -19,13 +23,11 @@ class _PayrollState extends State<Payroll> {
   bool _loading = true;
   String? _error;
   late DateTime _date;
-  String _money(dynamic amount) =>
-      'TZS ${NumberFormat('#,##0.00').format(num.tryParse(amount.toString()) ?? 0)}';
+  String _money(dynamic amount) => formatMoney(amount);
   @override
   void initState() {
     super.initState();
-    _date = DateTime.now().toUtc().add(const Duration(hours: 3));
-    if (_date.hour < 8) _date = _date.subtract(const Duration(days: 1));
+    _date = salonBusinessDate();
     _fetch();
   }
 
@@ -47,15 +49,17 @@ class _PayrollState extends State<Payroll> {
         _rows = List<Map<String, dynamic>>.from(result['payroll'] ?? []);
       });
     } catch (error) {
-      if (mounted && request == _request)
+      if (mounted && request == _request) {
         setState(() {
           _error = error.toString();
         });
+      }
     } finally {
-      if (mounted && request == _request)
+      if (mounted && request == _request) {
         setState(() {
           _loading = false;
         });
+      }
     }
   }
 
@@ -104,7 +108,6 @@ class _PayrollState extends State<Payroll> {
     return Theme(
       data: Theme.of(context).copyWith(
         colorScheme: Theme.of(context).colorScheme.copyWith(
-          primary: Colors.black,
           surface: Colors.white,
           onSurface: Colors.black,
           surfaceTint: Colors.transparent,
@@ -160,13 +163,10 @@ class _PayrollState extends State<Payroll> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
+                  child: AppInputText.search(
                     controller: _search,
+                    label: 'Search worker',
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Search worker',
-                      prefixIcon: Icon(Icons.search),
-                    ),
                   ),
                 ),
                 Padding(
@@ -214,13 +214,13 @@ class _PayrollState extends State<Payroll> {
                             itemCount: filtered.length,
                             itemBuilder: (context, index) {
                               final worker = filtered[index];
-                              return ListTile(
+                              return AppListTile(
                                 title: Text(
                                   (worker['workerName'] ??
                                           worker['hairDresserName'])
                                       .toString(),
                                 ),
-                                subtitle: Text(
+                                subTitle: Text(
                                   '${worker['serviceCount'] ?? ''} services',
                                 ),
                                 trailing: Text(

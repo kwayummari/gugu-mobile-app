@@ -7,7 +7,8 @@ import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:flutter/material.dart';
 
 class BottomNavigation extends StatefulWidget {
-  const BottomNavigation({Key? key}) : super(key: key);
+  final List<Widget>? pages;
+  const BottomNavigation({super.key, this.pages});
 
   @override
   _BottomNavigationState createState() => _BottomNavigationState();
@@ -15,7 +16,9 @@ class BottomNavigation extends StatefulWidget {
 
 class _BottomNavigationState extends State<BottomNavigation> {
   int index = 0;
-  final Screen = [Dashboard(), Expenses(), Payroll(), Settings()];
+  final Set<int> _visited = {0};
+  late final Screen =
+      widget.pages ?? [Dashboard(), Expenses(), Payroll(), Settings()];
 
   @override
   Widget build(BuildContext context) {
@@ -27,14 +30,23 @@ class _BottomNavigationState extends State<BottomNavigation> {
         top: false,
         child: ClipRect(
           child: Scaffold(
-            body: Screen[index],
+            body: IndexedStack(
+              index: index,
+              children: List.generate(
+                Screen.length,
+                (tab) =>
+                    _visited.contains(tab)
+                        ? TickerMode(enabled: tab == index, child: Screen[tab])
+                        : const SizedBox.shrink(),
+              ),
+            ),
             extendBody: false,
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 color: AppConst.white,
                 boxShadow: [
                   BoxShadow(
-                    color: AppConst.grey.withOpacity(0.1),
+                    color: AppConst.grey.withValues(alpha: 0.1),
                     blurRadius: 10,
                     offset: Offset(0, -5),
                   ),
@@ -43,7 +55,7 @@ class _BottomNavigationState extends State<BottomNavigation> {
               child: BottomNavigationBar(
                 elevation: 0,
                 selectedItemColor: AppConst.primary,
-                unselectedItemColor: AppConst.grey.withOpacity(0.6),
+                unselectedItemColor: AppConst.grey.withValues(alpha: 0.6),
                 backgroundColor: AppConst.white,
                 selectedFontSize: screenWidth * 0.03,
                 unselectedFontSize: screenWidth * 0.028,
@@ -84,7 +96,11 @@ class _BottomNavigationState extends State<BottomNavigation> {
                 ],
                 currentIndex: index,
                 onTap: (index) {
-                  if (mounted) setState(() => this.index = index);
+                  if (mounted)
+                    setState(() {
+                      _visited.add(index);
+                      this.index = index;
+                    });
                 },
               ),
             ),

@@ -28,6 +28,16 @@ class _RegistrationState extends State<Registration> {
   bool obscure1 = true;
   final _formKey = GlobalKey<FormState>();
   @override
+  void dispose() {
+    fullname.dispose();
+    email.dispose();
+    password.dispose();
+    rpassword.dispose();
+    phone.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final myProvider = Provider.of<MyProvider>(context);
     final screenHeight = MediaQuery.of(context).size.height;
@@ -137,6 +147,12 @@ class _RegistrationState extends State<Registration> {
                       ),
                     ),
                     textfieldcontroller: rpassword,
+                    validate:
+                        (value) =>
+                            value == password.text &&
+                                    (value?.isNotEmpty ?? false)
+                                ? null
+                                : 'Passwords must match',
                     ispassword: false,
                     fillcolor: AppConst.white,
                     label: 'Confirm Password',

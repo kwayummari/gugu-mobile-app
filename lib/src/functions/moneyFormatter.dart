@@ -1,7 +1,9 @@
 import 'package:intl/intl.dart';
 
-Future<String> formatPrice(String number, String currencySymbol) async {
-  double price = double.parse(number);
-  String formattedPrice = NumberFormat('#,###').format(price);
-  return 'Amount: '+formattedPrice + currencySymbol;
+final _moneyFormat = NumberFormat('#,##0.##');
+String formatMoney(dynamic value) {
+  final amount = num.tryParse(value.toString());
+  return amount == null || !amount.isFinite
+      ? 'Price unavailable'
+      : 'TZS ${_moneyFormat.format(amount)}';
 }

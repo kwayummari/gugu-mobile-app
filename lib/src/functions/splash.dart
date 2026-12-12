@@ -7,16 +7,17 @@ class SplashFunction {
   var id;
   var role;
 
-  Future navigatorToHome(context) async {
+  Future<void> navigatorToHome(BuildContext context) async {
     await getValidationData();
 
     await Future.delayed(Duration(seconds: 1), () {});
 
-      if (id.toString().isEmpty || id == null) {
-        Navigator.pushNamed(context, RouteNames.login);
-      } else {
-        Navigator.pushNamed(context, RouteNames.bottomNavigationBar);
-      }
+    if (!context.mounted) return;
+    if (id.toString().isEmpty || id == null) {
+      Navigator.pushReplacementNamed(context, RouteNames.login);
+    } else {
+      Navigator.pushReplacementNamed(context, RouteNames.bottomNavigationBar);
+    }
   }
 
   Future<void> getValidationData() async {
@@ -48,5 +49,4 @@ class SplashFunction {
     var r = sharedPreferences.getString('role');
     return r.toString();
   }
-
 }

@@ -8,6 +8,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class Api {
+  static final http.Client _sharedClient = http.Client();
+  final http.Client _client;
+  Api({http.Client? client}) : _client = client ?? _sharedClient;
   static String baseUrl = dotenv.env['API_SERVER'] ?? 'http://noapi';
 
   // Get authentication headers with JWT token
@@ -24,17 +27,6 @@ class Api {
     return {'Content-Type': 'application/x-www-form-urlencoded'};
   }
 
-  // Check for internet connection
-  Future<bool> hasInternetConnection() async {
-    try {
-      final url = "https://google.com";
-      final response = await http.head(Uri.parse(url));
-      return response.statusCode == 200;
-    } catch (e) {
-      throw Exception("Check your internet connection");
-    }
-  }
-
   void _handleError(http.Response response) {
     if (response.statusCode != 200 &&
         response.statusCode != 400 &&
@@ -44,18 +36,17 @@ class Api {
   }
 
   Future<dynamic> get(BuildContext context, String endPoint) async {
-    if (!(await hasInternetConnection())) {
-      throw Exception("No internet connection");
-    }
     try {
       final headers = await _getHeaders();
-      final response = await http
+      final response = await _client
           .get(Uri.parse("$baseUrl$endPoint"), headers: headers)
           .timeout(Duration(seconds: 5));
       _handleError(response);
       return response;
     } catch (e) {
-      AppSnackbar(isError: true, response: e.toString()).show(context);
+      if (context.mounted) {
+        AppSnackbar(isError: true, response: e.toString()).show(context);
+      }
       throw Exception("Something went wrong, Please try again");
     }
   }
@@ -67,34 +58,28 @@ class Api {
     Map<String, dynamic> data, {
     bool returnErrorResponse = false,
   }) async {
-    if (!(await hasInternetConnection())) {
-      throw Exception("No internet connection");
-    } else {
-      try {
-        final headers = await _getHeaders();
-        final response = await http
-            .post(Uri.parse('$baseUrl$endPoint'), headers: headers, body: data)
-            .timeout(Duration(seconds: 10));
-        if (!returnErrorResponse) _handleError(response);
-        return response;
-      } catch (e) {
-        if (returnErrorResponse) rethrow;
-        final myProvider = Provider.of<MyProvider>(context, listen: false);
-        if (myProvider.myLoging == true) {
-          myProvider.updateLoging(!myProvider.myLoging);
-        }
-        AppSnackbar(isError: true, response: e.toString()).show(context);
+    try {
+      final headers = await _getHeaders();
+      final response = await _client
+          .post(Uri.parse('$baseUrl$endPoint'), headers: headers, body: data)
+          .timeout(Duration(seconds: 10));
+      if (!returnErrorResponse) _handleError(response);
+      return response;
+    } catch (e) {
+      if (returnErrorResponse) rethrow;
+      if (!context.mounted) return null;
+      final myProvider = Provider.of<MyProvider>(context, listen: false);
+      if (myProvider.myLoging == true) {
+        myProvider.updateLoging(!myProvider.myLoging);
       }
+      AppSnackbar(isError: true, response: e.toString()).show(context);
     }
   }
 
   // PUT Request
   Future<dynamic> put(String endPoint, Map<String, dynamic> data) async {
-    if (!(await hasInternetConnection())) {
-      throw Exception("No internet connection");
-    }
     try {
-      final response = await http
+      final response = await _client
           .put(Uri.parse("$baseUrl/$endPoint"), body: data)
           .timeout(Duration(seconds: 5));
       _handleError(response);
@@ -106,11 +91,8 @@ class Api {
 
   // DELETE Request
   Future<dynamic> delete(String endPoint) async {
-    if (!(await hasInternetConnection())) {
-      throw Exception("No internet connection");
-    }
     try {
-      final response = await http
+      final response = await _client
           .delete(Uri.parse("$baseUrl/$endPoint"))
           .timeout(Duration(seconds: 5));
       _handleError(response);

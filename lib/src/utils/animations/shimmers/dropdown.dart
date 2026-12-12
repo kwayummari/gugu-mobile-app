@@ -5,7 +5,11 @@ class dropdownShimmer extends StatefulWidget {
   final double height;
   final double borderRadius;
 
-  dropdownShimmer({required this.width, required this.height, required this.borderRadius});
+  const dropdownShimmer({super.key,
+    required this.width,
+    required this.height,
+    required this.borderRadius,
+  });
 
   @override
   _dropdownShimmerState createState() => _dropdownShimmerState();
@@ -23,12 +27,10 @@ class _dropdownShimmerState extends State<dropdownShimmer>
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     )..repeat();
-    _gradientPosition = Tween<double>(begin: -1.0, end: 2.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.linear,
-      ),
-    );
+    _gradientPosition = Tween<double>(
+      begin: -1.0,
+      end: 2.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.linear));
   }
 
   @override
@@ -51,7 +53,7 @@ class _dropdownShimmerState extends State<dropdownShimmer>
                   Colors.grey.shade300,
                 ],
                 stops: [
-                  _gradientPosition.value.abs(  ),
+                  _gradientPosition.value.abs(),
                   (_gradientPosition.value.abs() + 0.2).clamp(0.0, 1.0),
                   (_gradientPosition.value.abs() + 0.4).clamp(0.0, 1.0),
                 ],

@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:gugu/src/api/apis.dart';
 import 'package:gugu/src/provider/login-provider.dart';
-import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:gugu/src/utils/routes/route-names.dart';
 import 'package:gugu/src/widgets/app_snackbar.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -15,8 +14,13 @@ class registrationService {
   static String baseUrl = dotenv.env['API_SERVER'] ?? 'http://noapi';
   Api api = Api();
 
-  Future<void> registration(BuildContext context, String password,
-      String rpassword, String fullname, String phone) async {
+  Future<void> registration(
+    BuildContext context,
+    String password,
+    String rpassword,
+    String fullname,
+    String phone,
+  ) async {
     final myProvider = Provider.of<MyProvider>(context, listen: false);
     myProvider.updateLoging(!myProvider.myLoging);
     if (password.toString() == rpassword.toString()) {
@@ -36,7 +40,7 @@ class registrationService {
           toastLength: Toast.LENGTH_SHORT,
           gravity: ToastGravity.CENTER,
           timeInSecForIosWeb: 1,
-          backgroundColor: AppConst.primary,
+          backgroundColor: const Color(0xFF263238),
           textColor: Colors.white,
           fontSize: 15.0,
         );

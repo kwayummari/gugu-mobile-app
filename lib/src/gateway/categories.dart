@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'payroll_response.dart';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:gugu/src/api/apis.dart';
 import 'package:gugu/src/utils/session.dart';
 import 'package:flutter/material.dart';
@@ -9,16 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class hairDressers {
   Api api = Api();
-
-  Future getHairDresser(BuildContext context) async {
-    final data = {
-      'companyId': await Session.companyId,
-      'branchId': await Session.branchId,
-    };
-    final response = await api.post(context, 'getHairDresser', data);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
-  }
 
   Future getStyles(BuildContext context) async {
     final data = {
@@ -66,45 +55,6 @@ class hairDressers {
     );
   }
 
-  Future reconciliation(BuildContext context) async {
-    Map<String, dynamic> dataValue = {
-      'companyId': await Session.companyId,
-      'branchId': await Session.branchId,
-    };
-    final response = await api.post(context, 'reconciliation', dataValue);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
-  }
-
-  Future getProducts(BuildContext context) async {
-    String companyId = dotenv.env['COMPANY_ID'] ?? '1';
-    Map<String, dynamic> dataValue = {'companyId': companyId};
-    final response = await api.post(context, 'products', dataValue);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
-  }
-
-  Future makeOrder(
-    BuildContext context,
-    String name,
-    String phone,
-    String hairStyleId,
-    String hairDresserId,
-    String randomNumber,
-  ) => makeMultiServiceOrder(
-    context,
-    name,
-    phone,
-    [
-      {
-        'serviceId': int.parse(hairStyleId),
-        'workerId': int.parse(hairDresserId),
-      },
-    ],
-    randomNumber,
-    randomNumber,
-  );
-
   Future makeMultiServiceOrder(
     BuildContext context,
     String name,
@@ -117,8 +67,9 @@ class hairDressers {
     final companyId = await Session.companyId;
     final prefs = await SharedPreferences.getInstance();
     final managerId = prefs.getString('id');
-    if (managerId == null)
+    if (managerId == null) {
       throw Exception('Sign in again before creating an order.');
+    }
     final shift = await api.post(context, 'startShift', {
       'branchId': branchId,
       'managerId': managerId,
@@ -141,13 +92,15 @@ class hairDressers {
       'requestId': requestId,
       'services': jsonEncode(services),
     });
-    if (response == null)
+    if (response == null) {
       throw Exception(
         'Unable to confirm the order. Retry to check the same receipt.',
       );
+    }
     final result = jsonDecode(response.body);
-    if (response.statusCode != 200 || result['order'] == null)
+    if (response.statusCode != 200 || result['order'] == null) {
       throw Exception(result['message'] ?? 'Unable to save order.');
+    }
     return result;
   }
 }
