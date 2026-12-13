@@ -111,9 +111,10 @@ void main() {
       );
       await tap('Review order');
       expect(find.text('Customer: Customer'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Customer name'), findsNothing);
+      expect(find.byType(AlertDialog), findsOneWidget);
       expect(gateway.saves, 0);
-      await tap('Back');
+      await tap('Cancel');
+      expect(find.byType(AlertDialog), findsNothing);
       expect(
         tester
             .widget<TextFormField>(

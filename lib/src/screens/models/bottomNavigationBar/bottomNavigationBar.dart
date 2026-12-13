@@ -84,7 +84,10 @@ class _BottomNavigationState extends State<BottomNavigation> {
                       size: screenWidth * 0.06,
                     ),
                     activeIcon: Icon(Icons.payments, size: screenWidth * 0.06),
-                    label: context.tr('Payroll'),
+                    label:
+                        Localizations.localeOf(context).languageCode == 'sw'
+                            ? 'Malipo'
+                            : context.tr('Payroll'),
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(

@@ -145,7 +145,7 @@ class _ContentsByIdState extends State<ContentsById> {
 
   Future<void> _submit() async {
     if (_saving ||
-        _stage != 3 ||
+        _stage != 2 ||
         _lines.any(
           (line) =>
               line.serviceId == null || line.workerId == null || line.loading,
@@ -239,7 +239,13 @@ class _ContentsByIdState extends State<ContentsById> {
 
   void _next() {
     if (!_ready) return;
-    if (_stage == 2 && !(_formKey.currentState?.validate() ?? false)) return;
+    if (_stage == 2) {
+      if (_formKey.currentState?.validate() ?? false) {
+        FocusScope.of(context).unfocus();
+        _showReview();
+      }
+      return;
+    }
     setState(() {
       _stage++;
       _error = null;
@@ -359,56 +365,201 @@ class _ContentsByIdState extends State<ContentsById> {
     );
   }
 
-  List<Widget> _extras() => [
-    for (final type in ['washing', 'kuchambua'])
-      if (_service(_lines.first)?['service_type'] != type) ...[
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            type == 'washing'
-                ? context.tr('Washing (optional)')
-                : context.tr('Kuchambua (optional)'),
+  List<Widget> _extras() {
+    final textTheme = Theme.of(context).textTheme;
+    final mainType = _service(_lines.first)?['service_type'];
+    return [
+      for (final type in ['washing', 'kuchambua'])
+        if (mainType != type) ...[
+          Builder(
+            builder: (context) {
+              final isWashing = type == 'washing';
+              final addons = _addons(type);
+              final selected = _lines.any(
+                (line) => _service(line)?['service_type'] == type,
+              );
+              return AppCard(
+                selected: selected,
+                padding: EdgeInsets.zero,
+                child: CheckboxListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  secondary: CircleAvatar(
+                    backgroundColor: const Color(0xFFEAF0F7),
+                    foregroundColor: const Color(0xFF344968),
+                    child: Icon(
+                      isWashing
+                          ? Icons.water_drop_outlined
+                          : Icons.back_hand_outlined,
+                      size: 20,
+                    ),
+                  ),
+                  title: Text(
+                    context.tr(
+                      isWashing ? 'Washing (optional)' : 'Kuchambua (optional)',
+                    ),
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    addons.length == 1
+                        ? _money(addons.single['amount'])
+                        : context.tr('Unavailable'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: const Color(0xFF475569),
+                    ),
+                  ),
+                  value: selected,
+                  onChanged:
+                      addons.length == 1 && !_saving
+                          ? (value) => _toggleAddon(type, value ?? false)
+                          : null,
+                ),
+              );
+            },
           ),
-          subtitle: Text(
-            _addons(type).length == 1
-                ? _money(_addons(type).single['amount'])
-                : context.tr('Unavailable'),
+          for (final line in _lines.skip(1))
+            if (_service(line)?['service_type'] == type) ...[
+              const SizedBox(height: 12),
+              Text(
+                context.tr(
+                  type == 'washing' ? 'Select washer' : 'Select mchambuzi',
+                ),
+                style: textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _workerCards(line),
+            ],
+          const SizedBox(height: 10),
+        ],
+    ];
+  }
+
+  Future<void> _showReview() async {
+    var submitting = false;
+    String? submissionError;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (context) => StatefulBuilder(
+            builder:
+                (dialogContext, updateDialog) => PopScope(
+                  canPop: !submitting,
+                  child: AlertDialog(
+                    backgroundColor: Colors.white,
+                    surfaceTintColor: Colors.transparent,
+                    scrollable: true,
+                    title: Text(dialogContext.tr('Review order')),
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          '${dialogContext.tr('Customer')}: ${_name.text.trim()}',
+                          style: Theme.of(dialogContext).textTheme.titleSmall,
+                        ),
+                        Text(
+                          '${dialogContext.tr('Phone')}: ${_phone.text.trim()}',
+                        ),
+                        const Divider(height: 24),
+                        for (final line in _lines)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _service(line)?['name'].toString() ??
+                                            '',
+                                        style:
+                                            Theme.of(
+                                              dialogContext,
+                                            ).textTheme.titleSmall,
+                                      ),
+                                      Text(_workerName(line)),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: Text(
+                                    _money(_service(line)?['amount']),
+                                    textAlign: TextAlign.end,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const Divider(),
+                        Text(
+                          '${dialogContext.tr('Total')}: ${_money(_total)}',
+                          textAlign: TextAlign.end,
+                          style: Theme.of(dialogContext).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (submissionError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              submissionError!,
+                              style: TextStyle(
+                                color:
+                                    Theme.of(dialogContext).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed:
+                            submitting
+                                ? null
+                                : () => Navigator.pop(dialogContext),
+                        child: Text(dialogContext.tr('Cancel')),
+                      ),
+                      OutlinedButton(
+                        onPressed:
+                            submitting
+                                ? null
+                                : () async {
+                                  if (submitting) return;
+                                  updateDialog(() {
+                                    submitting = true;
+                                    submissionError = null;
+                                  });
+                                  await _submit();
+                                  if (!dialogContext.mounted) return;
+                                  if (_saved != null) {
+                                    Navigator.pop(dialogContext);
+                                  } else {
+                                    updateDialog(() {
+                                      submitting = false;
+                                      submissionError = _error;
+                                    });
+                                  }
+                                },
+                        child: Text(
+                          dialogContext.tr(
+                            submitting ? 'Saving…' : 'Confirm order',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
           ),
-          value: _lines.any((line) => _service(line)?['service_type'] == type),
-          onChanged:
-              _addons(type).length == 1 && !_saving
-                  ? (value) => _toggleAddon(type, value ?? false)
-                  : null,
-        ),
-        for (final line in _lines.skip(1))
-          if (_service(line)?['service_type'] == type) ...[
-            Text(
-              type == 'washing'
-                  ? context.tr('Select washer')
-                  : context.tr('Select mchambuzi'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            _workerCards(line),
-          ],
-      ],
-  ];
-  List<Widget> _review() => [
-    Text(
-      '${context.tr('Customer')}: ${_name.text.trim()}',
-      style: Theme.of(context).textTheme.titleMedium,
-    ),
-    Text('${context.tr('Phone')}: ${_phone.text.trim()}'),
-    const Divider(),
-    for (final line in _lines)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(_service(line)?['name'].toString() ?? ''),
-        subtitle: Text('${context.tr('Worker')}: ${_workerName(line)}'),
-        trailing: Text(_money(_service(line)?['amount'])),
-      ),
-    const Divider(),
-  ];
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = _service(_lines.first);
@@ -422,7 +573,6 @@ class _ContentsByIdState extends State<ContentsById> {
       workerTitle,
       context.tr('Extra services'),
       context.tr('Customer details'),
-      context.tr('Confirm order'),
     ];
     return PopScope(
       canPop: !_saving && (_stage == 0 || _saved != null),
@@ -507,10 +657,34 @@ class _ContentsByIdState extends State<ContentsById> {
                           backgroundColor: const Color(0xFFE5E7EB),
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          service['name'].toString(),
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
+                        if (_stage == 1)
+                          AppCard(
+                            color: const Color(0xFFF3F6FA),
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.receipt_long_outlined,
+                                  color: Color(0xFF344968),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    service['name'].toString(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Text(
+                            service['name'].toString(),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         const SizedBox(height: 16),
                         if (_stage == 0) ...[_workerCards(_lines.first)],
                         if (_stage == 1) ..._extras(),
@@ -549,7 +723,6 @@ class _ContentsByIdState extends State<ContentsById> {
                               ],
                             ),
                           ),
-                        if (_stage == 3) ..._review(),
                       ],
                     ],
                   ),
@@ -559,14 +732,20 @@ class _ContentsByIdState extends State<ContentsById> {
                 ? null
                 : SafeArea(
                   child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(16),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
                           '${context.tr('Total')}: ${_money(_total)}',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -578,15 +757,10 @@ class _ContentsByIdState extends State<ContentsById> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: AppButton(
-                                onPress:
-                                    _ready
-                                        ? (_stage == 3 ? _submit : _next)
-                                        : null,
+                                onPress: _ready ? _next : null,
                                 label:
                                     _saving
                                         ? context.tr('Saving…')
-                                        : _stage == 3
-                                        ? context.tr('Confirm order')
                                         : _stage == 2
                                         ? context.tr('Review order')
                                         : context.tr('Continue'),

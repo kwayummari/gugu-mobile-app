@@ -5,7 +5,7 @@ import 'package:gugu/src/gateway/categories.dart';
 import 'package:intl/intl.dart';
 import 'package:gugu/src/functions/moneyFormatter.dart';
 import 'package:gugu/src/widgets/app_input_text.dart';
-import 'package:gugu/src/widgets/app_listTile.dart';
+import 'package:gugu/src/widgets/app_card.dart';
 
 class Payroll extends StatefulWidget {
   final hairDressers? gateway;
@@ -17,6 +17,11 @@ class Payroll extends StatefulWidget {
 class _PayrollState extends State<Payroll> {
   static const _types = ['hairdressing', 'washing', 'kuchambua'];
   static const _labels = ['Hairdressers', 'Washers', 'Wachambuzi'];
+  static const _icons = [
+    Icons.content_cut,
+    Icons.water_drop_outlined,
+    Icons.back_hand_outlined,
+  ];
   final _search = TextEditingController();
   late final _gateway = widget.gateway ?? hairDressers();
   List<Map<String, dynamic>> _rows = [];
@@ -27,7 +32,7 @@ class _PayrollState extends State<Payroll> {
   late DateTime _date;
   void _showWorker(Map<String, dynamic> worker) {
     final workerId = (worker['workerId'] ?? worker['hairDresserId']).toString();
-    final name = (worker['workerName'] ?? worker['hairDresserName']).toString();
+    final name = _workerName(worker);
     final date = DateFormat('yyyy-MM-dd').format(_date);
     final category = _types[_selected];
     showDialog<void>(
@@ -47,7 +52,11 @@ class _PayrollState extends State<Payroll> {
     );
   }
 
-  String _money(dynamic amount) => formatMoney(amount);
+  String _workerName(Map<String, dynamic> row) =>
+      (row['workerName'] ?? row['hairDresserName'] ?? '—').toString();
+
+  Object? _workerPay(Map<String, dynamic> row) =>
+      row['totalPay'] ?? row['totalHairDresserAmount'];
   @override
   void initState() {
     super.initState();
@@ -116,162 +125,311 @@ class _PayrollState extends State<Payroll> {
   Widget build(BuildContext context) {
     final query = _search.text.trim().toLowerCase();
     final filtered =
-        _rows
-            .where(
-              (row) => (row['workerName'] ?? row['hairDresserName'])
-                  .toString()
-                  .toLowerCase()
-                  .contains(query),
-            )
-            .toList();
+        query.isEmpty
+            ? _rows
+            : _rows
+                .where((row) => _workerName(row).toLowerCase().contains(query))
+                .toList();
     final total = _rows.fold<num>(
       0,
-      (sum, row) =>
-          sum +
-          (num.tryParse(
-                (row['totalPay'] ?? row['totalHairDresserAmount']).toString(),
-              ) ??
-              0),
+      (sum, row) => sum + (num.tryParse(_workerPay(row).toString()) ?? 0),
+    );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dateLabel = MaterialLocalizations.of(
+      context,
+    ).formatShortMonthDay(_date);
+    final scrollTabs =
+        MediaQuery.sizeOf(context).width < 350 ||
+        MediaQuery.textScalerOf(context).scale(14) > 16;
+    final dateButton = Tooltip(
+      message: context.tr('Choose business date'),
+      child: TextButton.icon(
+        onPressed: _pickDate,
+        icon: const Icon(Icons.calendar_today_outlined, size: 18),
+        label: Text(dateLabel),
+        style: TextButton.styleFrom(foregroundColor: const Color(0xFF243857)),
+      ),
     );
     return Theme(
-      data: Theme.of(context).copyWith(
-        colorScheme: Theme.of(context).colorScheme.copyWith(
+      data: theme.copyWith(
+        colorScheme: scheme.copyWith(
           surface: Colors.white,
-          onSurface: Colors.black,
+          onSurface: const Color(0xFF172235),
           surfaceTint: Colors.transparent,
         ),
         scaffoldBackgroundColor: Colors.white,
         cardColor: Colors.white,
       ),
       child: DefaultTabController(
-        length: 3,
+        length: _types.length,
         child: Scaffold(
           backgroundColor: Colors.white,
           appBar: AppBar(
             backgroundColor: Colors.white,
-            foregroundColor: Colors.black,
+            foregroundColor: const Color(0xFF172235),
             surfaceTintColor: Colors.transparent,
             title: Text(context.tr('Payroll')),
             actions: [
               IconButton(
                 onPressed: _fetch,
                 tooltip: context.tr('Refresh payroll'),
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
               ),
             ],
             bottom: TabBar(
-              isScrollable: true,
-              tabs:
-                  _labels.map((label) => Tab(text: context.tr(label))).toList(),
+              isScrollable: scrollTabs,
+              tabAlignment: scrollTabs ? TabAlignment.start : TabAlignment.fill,
+              labelPadding: EdgeInsets.symmetric(
+                horizontal: scrollTabs ? 12 : 4,
+              ),
+              labelColor: scheme.primary,
+              unselectedLabelColor: const Color(0xFF475569),
+              indicatorColor: scheme.primary,
+              dividerColor: const Color(0xFFE5E7EB),
+              tabs: [
+                for (var index = 0; index < _labels.length; index++)
+                  Tab(
+                    height: 60,
+                    icon: Icon(_icons[index], size: 18),
+                    text: context.tr(_labels[index]),
+                  ),
+              ],
               onTap: (index) {
-                if (_selected != index) {
-                  _search.clear();
-                  setState(() {
-                    _selected = index;
-                  });
-                  _fetch();
-                }
+                if (_selected == index) return;
+                _search.clear();
+                setState(() => _selected = index);
+                _fetch();
               },
             ),
           ),
           body: SafeArea(
-            child: Column(
-              children: [
-                ListTile(
-                  title: Text(
-                    '${context.tr(_labels[_selected])} · ${(Localizations.localeOf(context).languageCode == 'sw' ? MaterialLocalizations.of(context).formatMediumDate(_date) : DateFormat('dd MMM yyyy').format(_date))}',
-                  ),
-                  subtitle: Text(context.tr('Day and night shifts')),
-                  trailing: IconButton(
-                    onPressed: _pickDate,
-                    tooltip: context.tr('Choose business date'),
-                    icon: const Icon(Icons.calendar_month),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: AppInputText.search(
-                    controller: _search,
-                    label: context.tr('Search worker'),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                if (_hasDiscrepancy)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      context.tr('Payroll incomplete. Review in admin.'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: RefreshIndicator(
+                  onRefresh: _fetch,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AppCard(
+                                color: const Color(0xFFF3F6FA),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                child:
+                                    _loading || _error != null
+                                        ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            dateButton,
+                                            Text(
+                                              "${context.tr('Total payable')}: ${context.tr(_loading ? 'Loading…' : 'Unavailable')}",
+                                            ),
+                                          ],
+                                        )
+                                        : Row(
+                                          children: [
+                                            Expanded(
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: dateButton,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    context.tr('Total payable'),
+                                                    textAlign: TextAlign.end,
+                                                    style:
+                                                        theme
+                                                            .textTheme
+                                                            .bodySmall,
+                                                  ),
+                                                  Text(
+                                                    formatMoney(total),
+                                                    textAlign: TextAlign.end,
+                                                    style: theme
+                                                        .textTheme
+                                                        .titleLarge
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: const Color(
+                                                            0xFF172235,
+                                                          ),
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                              ),
+                              const SizedBox(height: 12),
+                              AppInputText.search(
+                                controller: _search,
+                                label: context.tr('Search worker'),
+                                onChanged: (_) => setState(() {}),
+                              ),
+                              if (_hasDiscrepancy) ...[
+                                const SizedBox(height: 12),
+                                AppCard(
+                                  color: const Color(0xFFFFF6E5),
+                                  padding: const EdgeInsets.all(12),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.info_outline,
+                                        color: Color(0xFF80520B),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          context.tr(
+                                            'Payroll incomplete. Review in admin.',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    '${context.tr('Total payable')}: ${_loading
-                        ? context.tr('Loading…')
-                        : _error != null
-                        ? context.tr('Unavailable')
-                        : _money(total)}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Text(
-                          _error!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                        TextButton(
-                          onPressed: _fetch,
-                          child: Text(context.tr('Retry')),
-                        ),
-                      ],
-                    ),
-                  ),
-                Expanded(
-                  child:
-                      _loading
-                          ? const Center(child: CircularProgressIndicator())
-                          : _error != null
-                          ? const SizedBox.shrink()
-                          : filtered.isEmpty
-                          ? Center(
-                            child: Text(
-                              query.isEmpty
-                                  ? context.tr('No payroll for this date.')
-                                  : context.tr('No workers match your search.'),
+                      if (_loading || _error != null || filtered.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Center(
+                              child:
+                                  _loading
+                                      ? const CircularProgressIndicator()
+                                      : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _error != null
+                                                ? Icons.error_outline
+                                                : query.isEmpty
+                                                ? Icons.receipt_long_outlined
+                                                : Icons.search_off_rounded,
+                                            color: const Color(0xFF64748B),
+                                            size: 32,
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Text(
+                                            _error ??
+                                                context.tr(
+                                                  query.isEmpty
+                                                      ? 'No payroll for this date.'
+                                                      : 'No workers match your search.',
+                                                ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          if (_error != null)
+                                            TextButton(
+                                              onPressed: _fetch,
+                                              child: Text(context.tr('Retry')),
+                                            ),
+                                        ],
+                                      ),
                             ),
-                          )
-                          : ListView.builder(
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          sliver: SliverList.builder(
                             itemCount: filtered.length,
                             itemBuilder: (context, index) {
                               final worker = filtered[index];
-                              return AppListTile(
+                              final name = _workerName(worker);
+                              return AppCard(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
+                                ),
                                 onTap: () => _showWorker(worker),
-                                title: Text(
-                                  (worker['workerName'] ??
-                                          worker['hairDresserName'])
-                                      .toString(),
-                                ),
-                                subTitle: Text(
-                                  '${worker['serviceCount'] ?? ''} services',
-                                ),
-                                trailing: Text(
-                                  _money(
-                                    worker['totalPay'] ??
-                                        worker['totalHairDresserAmount'],
-                                  ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            name,
+                                            style: theme.textTheme.titleMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          Text(
+                                            "${context.tr('Services')}: ${worker['serviceCount'] ?? '—'}",
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: const Color(
+                                                    0xFF475569,
+                                                  ),
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        formatMoney(
+                                          _workerPay(worker),
+                                          showCurrency: false,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: context.tr('View'),
+                                      onPressed: () => _showWorker(worker),
+                                      style: IconButton.styleFrom(
+                                        foregroundColor: scheme.primary,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.visibility_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
                           ),
+                        ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -308,6 +466,8 @@ class _WorkerServicesDialogState extends State<_WorkerServicesDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white,
+    surfaceTintColor: Colors.transparent,
     title: Text(widget.name),
     content: SizedBox(
       width: 420,
@@ -331,7 +491,11 @@ class _WorkerServicesDialogState extends State<_WorkerServicesDialog> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.tr('Customers served')),
+              Text(
+                context.tr('Customers served'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 12),
               Expanded(
                 child:
                     rows.isEmpty
@@ -344,19 +508,37 @@ class _WorkerServicesDialogState extends State<_WorkerServicesDialog> {
                           itemCount: rows.length,
                           itemBuilder: (context, index) {
                             final row = rows[index];
-                            return ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                row['customerName']?.toString() ?? '—',
+                            return AppCard(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    row['customerName']?.toString() ?? '—',
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    [
+                                      row['serviceName'],
+                                      row['receiptNumber'],
+                                      row['date'],
+                                    ].whereType<Object>().join(' · '),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    formatMoney(row['payable']),
+                                    textAlign: TextAlign.end,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              subtitle: Text(
-                                [
-                                  row['serviceName'],
-                                  row['receiptNumber'],
-                                  row['date'],
-                                ].whereType<Object>().join(' · '),
-                              ),
-                              trailing: Text(formatMoney(row['payable'])),
                             );
                           },
                         ),

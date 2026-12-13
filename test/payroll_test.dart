@@ -90,14 +90,34 @@ class WorkerDetailGateway extends FakeGateway {
 }
 
 void main() {
-  testWidgets('tapping a payroll worker opens their customer services', (
+  testWidgets('View opens customer services on a narrow screen', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(home: Payroll(gateway: WorkerDetailGateway())),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mary'));
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    final amount = find.text('2,000');
+    final action = find.byTooltip('View');
+    expect(find.text('TZS 2,000'), findsOneWidget);
+    expect(
+      tester.getCenter(amount).dx,
+      greaterThan(tester.getCenter(find.text('Mary')).dx),
+    );
+    expect(
+      tester.getCenter(action).dx,
+      greaterThan(tester.getCenter(amount).dx),
+    );
+    expect(
+      tester.getCenter(action).dy,
+      closeTo(tester.getCenter(amount).dy, 1),
+    );
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('Amina'), findsOneWidget);

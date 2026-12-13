@@ -48,6 +48,8 @@ class LanguagePicker extends StatelessWidget {
 
 const _kiswahili = <String, String>{
   'Description (optional)': 'Maelezo (si lazima)',
+  'Services': 'Huduma',
+  'View': 'Tazama',
   'Customers served': 'Wateja waliohudumiwa',
   'No services for this worker.': 'Hakuna huduma za mfanyakazi huyu.',
   'Previous': 'Zilizotangulia',
