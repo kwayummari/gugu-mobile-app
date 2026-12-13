@@ -15,9 +15,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('LOGIN'), findsOneWidget);
+    expect(find.text('INGIA'), findsOneWidget);
     expect(
-      find.widgetWithText(TextFormField, 'Email or Phone'),
+      find.widgetWithText(TextFormField, 'Barua pepe au simu'),
       findsOneWidget,
     );
     final theme = Theme.of(tester.element(find.byType(TextFormField).first));
@@ -40,12 +40,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kiswahili').last);
+    await tester.tap(find.text('English').last);
     await tester.pumpAndSettle();
-    expect(find.text('INGIA'), findsOneWidget);
-    expect(find.text('Barua pepe au simu'), findsOneWidget);
+    expect(find.text('LOGIN'), findsOneWidget);
+    expect(find.text('Email or Phone'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('app_language'), 'sw');
+    expect(prefs.getString('app_language'), 'en');
     expect(tester.takeException(), isNull);
   });
 }

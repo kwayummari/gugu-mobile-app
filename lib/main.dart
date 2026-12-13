@@ -25,14 +25,14 @@ Future main() async {
   runApp(
     MyApp(
       language:
-          prefs.getString(AppLanguage.preferenceKey) == 'sw' ? 'sw' : 'en',
+          prefs.getString(AppLanguage.preferenceKey) == 'en' ? 'en' : 'sw',
     ),
   );
 }
 
 class MyApp extends StatelessWidget {
   final String language;
-  const MyApp({super.key, this.language = 'en'});
+  const MyApp({super.key, this.language = 'sw'});
   @override
   Widget build(BuildContext context) => MultiProvider(
     providers: [

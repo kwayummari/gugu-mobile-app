@@ -78,20 +78,22 @@ class _ExpensesState extends State<Expenses> {
                   ),
                 ],
               ),
-              SizedBox(height: 8),
-              AppText(
-                txt: context.tr('Description: '),
-                size: screenWidth * 0.035,
-                color: AppConst.grey,
-                weight: FontWeight.w400,
-              ),
-              SizedBox(height: 4),
-              AppText(
-                txt: description.text,
-                size: screenWidth * 0.035,
-                color: AppConst.black,
-                weight: FontWeight.w400,
-              ),
+              if (description.text.trim().isNotEmpty) ...[
+                SizedBox(height: 8),
+                AppText(
+                  txt: context.tr('Description: '),
+                  size: screenWidth * 0.035,
+                  color: AppConst.grey,
+                  weight: FontWeight.w400,
+                ),
+                SizedBox(height: 4),
+                AppText(
+                  txt: description.text,
+                  size: screenWidth * 0.035,
+                  color: AppConst.black,
+                  weight: FontWeight.w400,
+                ),
+              ],
             ],
           ),
           actions: <Widget>[
@@ -133,7 +135,7 @@ class _ExpensesState extends State<Expenses> {
         context,
         valueHolder.toString(),
         amount.text.toString(),
-        description.text.toString(),
+        description.text.trim(),
       );
       if (result == 'success') {
         setState(() {
@@ -231,7 +233,8 @@ class _ExpensesState extends State<Expenses> {
                 textfieldcontroller: description,
                 ispassword: false,
                 fillcolor: AppConst.white,
-                label: context.tr('Description'),
+                label: context.tr('Description (optional)'),
+                requiredField: false,
                 obscure: false,
                 isemail: false,
                 isPhone: false,

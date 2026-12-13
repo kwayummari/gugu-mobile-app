@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppLanguage extends ChangeNotifier {
   static const preferenceKey = 'app_language';
   String _code;
-  AppLanguage([this._code = 'en']);
+  AppLanguage([this._code = 'sw']);
   String get code => _code;
   Future<void> select(String code) async {
     if (code == _code || !['en', 'sw'].contains(code)) return;
@@ -47,6 +47,7 @@ class LanguagePicker extends StatelessWidget {
 }
 
 const _kiswahili = <String, String>{
+  'Description (optional)': 'Maelezo (si lazima)',
   'Customers served': 'Wateja waliohudumiwa',
   'No services for this worker.': 'Hakuna huduma za mfanyakazi huyu.',
   'Previous': 'Zilizotangulia',
