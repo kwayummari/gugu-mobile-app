@@ -45,7 +45,68 @@ class FailingPayroll extends FakeGateway {
   }
 }
 
+class WorkerDetailGateway extends FakeGateway {
+  @override
+  Future<dynamic> getPayroll(
+    BuildContext context, {
+    String serviceType = 'hairdressing',
+    String? date,
+  }) async => {
+    'payroll': [
+      {
+        'workerId': 7,
+        'workerName': 'Mary',
+        'serviceCount': 1,
+        'totalPay': 2000,
+      },
+    ],
+  };
+
+  @override
+  Future<Map<String, dynamic>> getWorkerServices(
+    BuildContext context, {
+    required String workerId,
+    required String serviceType,
+    required String date,
+    required int offset,
+  }) async {
+    expect(workerId, '7');
+    expect(serviceType, 'hairdressing');
+    expect(DateTime.tryParse(date), isNotNull);
+    expect(offset, 0);
+    return {
+      'services': [
+        {
+          'customerName': 'Amina',
+          'serviceName': 'Braids',
+          'receiptNumber': '419000',
+          'date': date,
+          'payable': 2000,
+        },
+      ],
+      'hasMore': false,
+    };
+  }
+}
+
 void main() {
+  testWidgets('tapping a payroll worker opens their customer services', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: Payroll(gateway: WorkerDetailGateway())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mary'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Amina'), findsOneWidget);
+    expect(find.textContaining('Braids · 419000'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   test('failed and malformed payroll responses never become empty payroll', () {
     for (final code in [400, 403, 500]) {
       expect(

@@ -47,6 +47,11 @@ class LanguagePicker extends StatelessWidget {
 }
 
 const _kiswahili = <String, String>{
+  'Customers served': 'Wateja waliohudumiwa',
+  'No services for this worker.': 'Hakuna huduma za mfanyakazi huyu.',
+  'Previous': 'Zilizotangulia',
+  'Next': 'Zinazofuata',
+  'Close': 'Funga',
   'Payroll incomplete. Review in admin.':
       'Malipo hayajakamilika. Kagua kwenye mfumo wa usimamizi.',
   'Service unavailable. Go back to choose another.':

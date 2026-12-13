@@ -25,6 +25,28 @@ class _PayrollState extends State<Payroll> {
   bool _hasDiscrepancy = false;
   String? _error;
   late DateTime _date;
+  void _showWorker(Map<String, dynamic> worker) {
+    final workerId = (worker['workerId'] ?? worker['hairDresserId']).toString();
+    final name = (worker['workerName'] ?? worker['hairDresserName']).toString();
+    final date = DateFormat('yyyy-MM-dd').format(_date);
+    final category = _types[_selected];
+    showDialog<void>(
+      context: context,
+      builder:
+          (context) => _WorkerServicesDialog(
+            name: name,
+            load:
+                (context, offset) => _gateway.getWorkerServices(
+                  context,
+                  workerId: workerId,
+                  serviceType: category,
+                  date: date,
+                  offset: offset,
+                ),
+          ),
+    );
+  }
+
   String _money(dynamic amount) => formatMoney(amount);
   @override
   void initState() {
@@ -230,6 +252,7 @@ class _PayrollState extends State<Payroll> {
                             itemBuilder: (context, index) {
                               final worker = filtered[index];
                               return AppListTile(
+                                onTap: () => _showWorker(worker),
                                 title: Text(
                                   (worker['workerName'] ??
                                           worker['hairDresserName'])
@@ -255,4 +278,115 @@ class _PayrollState extends State<Payroll> {
       ),
     );
   }
+}
+
+class _WorkerServicesDialog extends StatefulWidget {
+  final String name;
+  final Future<Map<String, dynamic>> Function(BuildContext, int) load;
+  const _WorkerServicesDialog({required this.name, required this.load});
+
+  @override
+  State<_WorkerServicesDialog> createState() => _WorkerServicesDialogState();
+}
+
+class _WorkerServicesDialogState extends State<_WorkerServicesDialog> {
+  late Future<Map<String, dynamic>> _request;
+  int _offset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _request = widget.load(context, _offset);
+  }
+
+  void _load(int offset) {
+    setState(() {
+      _offset = offset;
+      _request = widget.load(context, offset);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.name),
+    content: SizedBox(
+      width: 420,
+      height: 320,
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: _request,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => _load(_offset),
+                child: Text(context.tr('Retry')),
+              ),
+            );
+          }
+          final result = snapshot.data!;
+          final rows = List<Map<String, dynamic>>.from(result['services']);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.tr('Customers served')),
+              Expanded(
+                child:
+                    rows.isEmpty
+                        ? Center(
+                          child: Text(
+                            context.tr('No services for this worker.'),
+                          ),
+                        )
+                        : ListView.builder(
+                          itemCount: rows.length,
+                          itemBuilder: (context, index) {
+                            final row = rows[index];
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                row['customerName']?.toString() ?? '—',
+                              ),
+                              subtitle: Text(
+                                [
+                                  row['serviceName'],
+                                  row['receiptNumber'],
+                                  row['date'],
+                                ].whereType<Object>().join(' · '),
+                              ),
+                              trailing: Text(formatMoney(row['payable'])),
+                            );
+                          },
+                        ),
+              ),
+              if (_offset > 0 || result['hasMore'] == true)
+                Wrap(
+                  children: [
+                    TextButton(
+                      onPressed: _offset > 0 ? () => _load(_offset - 50) : null,
+                      child: Text(context.tr('Previous')),
+                    ),
+                    TextButton(
+                      onPressed:
+                          result['hasMore'] == true
+                              ? () => _load(_offset + 50)
+                              : null,
+                      child: Text(context.tr('Next')),
+                    ),
+                  ],
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.tr('Close')),
+      ),
+    ],
+  );
 }

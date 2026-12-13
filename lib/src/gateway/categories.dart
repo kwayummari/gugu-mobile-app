@@ -55,6 +55,33 @@ class hairDressers {
     );
   }
 
+  Future<Map<String, dynamic>> getWorkerServices(
+    BuildContext context, {
+    required String workerId,
+    required String serviceType,
+    required String date,
+    required int offset,
+  }) async {
+    final companyId = await Session.companyId;
+    final branchId = await Session.branchId;
+    if (!context.mounted) throw StateError('Payroll dialog closed');
+    final response = await api.post(context, 'getPayrollWorkerServices', {
+      'companyId': companyId,
+      'branchId': branchId,
+      'workerId': workerId,
+      'serviceType': serviceType,
+      'date': date,
+      'offset': offset.toString(),
+    }, returnErrorResponse: true);
+    final result = jsonDecode(response.body);
+    if (response.statusCode != 200 ||
+        result is! Map<String, dynamic> ||
+        result['services'] is! List) {
+      throw StateError('Unable to load worker services');
+    }
+    return result;
+  }
+
   Future makeMultiServiceOrder(
     BuildContext context,
     String name,
