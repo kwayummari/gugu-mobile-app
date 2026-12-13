@@ -125,6 +125,7 @@ const _kiswahili = <String, String>{
   "Search hairdressers": "Tafuta wasusi",
   "No workers with the matching role are available at this branch.":
       "Hakuna wafanyakazi wa jukumu hili katika tawi hili.",
+  'Could not load workers.': 'Haikuwezekana kupakia orodha ya wafanyakazi.',
   "Retry workers": "Pakia wafanyakazi tena",
   "Add washing or kuchambua only if the customer wants it. Assign a worker to each selected extra.":
       "Ongeza kuosha au kuchambua ikiwa mteja anataka. Chagua mfanyakazi kwa kila huduma ya ziada.",

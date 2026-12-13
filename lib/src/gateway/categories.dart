@@ -21,9 +21,20 @@ class hairDressers {
 
   Future getHairDresserById(BuildContext context, String id) async {
     Map<String, dynamic> dataValue = {'styleId': id};
-    final response = await api.post(context, 'getHairDresserById', dataValue);
-    final decodedResponse = jsonDecode(response.body);
-    return decodedResponse;
+    final response = await api.post(
+      context,
+      'getHairDresserById',
+      dataValue,
+      returnErrorResponse: true,
+    );
+    if (response?.statusCode != 200) {
+      throw StateError('Could not load workers.');
+    }
+    final result = jsonDecode(response.body);
+    if (result is! Map<String, dynamic> || result['hairDresser'] is! List) {
+      throw const FormatException('Invalid worker list.');
+    }
+    return result;
   }
 
   Future getPayroll(

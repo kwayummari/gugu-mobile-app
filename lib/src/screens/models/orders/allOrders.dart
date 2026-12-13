@@ -30,6 +30,7 @@ class _ServiceLine {
   String? workerId;
   List<Map<String, dynamic>> workers = [];
   bool loading = false;
+  bool loadFailed = false;
   final search = TextEditingController();
 }
 
@@ -95,6 +96,7 @@ class _ContentsByIdState extends State<ContentsById> {
       line.workerId = null;
       line.workers = [];
       line.loading = id != null;
+      line.loadFailed = false;
       _error = null;
     });
     if (id == null) return;
@@ -102,15 +104,13 @@ class _ContentsByIdState extends State<ContentsById> {
       final result = await _gateway.getHairDresserById(context, id);
       if (!mounted || !_lines.contains(line) || line.serviceId != id) return;
       setState(() {
-        line.workers = List<Map<String, dynamic>>.from(
-          result['hairDresser'] ?? [],
-        );
+        line.workers = List<Map<String, dynamic>>.from(result['hairDresser']);
         line.loading = false;
       });
     } catch (error) {
       if (mounted && _lines.contains(line) && line.serviceId == id) {
         setState(() {
-          _error = error.toString();
+          line.loadFailed = true;
           line.loading = false;
         });
       }
@@ -287,7 +287,9 @@ class _ContentsByIdState extends State<ContentsById> {
         else if (line.workers.isEmpty) ...[
           Text(
             context.tr(
-              'No workers with the matching role are available at this branch.',
+              line.loadFailed
+                  ? 'Could not load workers.'
+                  : 'No workers with the matching role are available at this branch.',
             ),
           ),
           TextButton(
