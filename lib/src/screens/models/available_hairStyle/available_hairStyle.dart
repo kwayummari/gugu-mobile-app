@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:flutter/material.dart';
 import 'package:gugu/src/functions/moneyFormatter.dart';
 import 'package:gugu/src/gateway/categories.dart';
@@ -101,16 +102,6 @@ class AvailableHairStylesState extends State<AvailableHairStyles> {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           Text(
-            (service['description'] ??
-                    (type == 'hairdressing'
-                        ? 'Choose a hairdresser to begin'
-                        : 'Available alone or with a hairstyle'))
-                .toString(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
-          ),
-          Text(
             formatMoney(service['amount']),
             style: TextStyle(
               color: Theme.of(context).colorScheme.primary,
@@ -148,7 +139,7 @@ class AvailableHairStylesState extends State<AvailableHairStyles> {
             const Icon(Icons.cloud_off_outlined, size: 40),
             const SizedBox(height: 12),
             Text(_error!, textAlign: TextAlign.center),
-            TextButton(onPressed: reload, child: const Text('Retry')),
+            TextButton(onPressed: reload, child: Text(context.tr('Retry'))),
           ],
         ),
       );
@@ -161,8 +152,8 @@ class AvailableHairStylesState extends State<AvailableHairStyles> {
             const SizedBox(height: 12),
             Text(
               query.isEmpty
-                  ? 'No services are configured for this branch.'
-                  : 'No services match your search.',
+                  ? context.tr('No services are configured for this branch.')
+                  : context.tr('No services match your search.'),
               textAlign: TextAlign.center,
             ),
           ],

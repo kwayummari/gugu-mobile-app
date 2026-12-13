@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:gugu/src/utils/business_date.dart';
 import 'package:flutter/material.dart';
 import 'package:gugu/src/gateway/categories.dart';
@@ -21,6 +22,7 @@ class _PayrollState extends State<Payroll> {
   List<Map<String, dynamic>> _rows = [];
   int _selected = 0, _request = 0;
   bool _loading = true;
+  bool _hasDiscrepancy = false;
   String? _error;
   late DateTime _date;
   String _money(dynamic amount) => formatMoney(amount);
@@ -37,6 +39,7 @@ class _PayrollState extends State<Payroll> {
       _loading = true;
       _error = null;
       _rows = [];
+      _hasDiscrepancy = false;
     });
     try {
       final result = await _gateway.getPayroll(
@@ -46,6 +49,9 @@ class _PayrollState extends State<Payroll> {
       );
       if (!mounted || request != _request) return;
       setState(() {
+        final reconciliation = result['reconciliation'];
+        _hasDiscrepancy =
+            reconciliation is Map && reconciliation['status'] == 'discrepancy';
         _rows = List<Map<String, dynamic>>.from(result['payroll'] ?? []);
       });
     } catch (error) {
@@ -123,17 +129,18 @@ class _PayrollState extends State<Payroll> {
             backgroundColor: Colors.white,
             foregroundColor: Colors.black,
             surfaceTintColor: Colors.transparent,
-            title: const Text('Payroll'),
+            title: Text(context.tr('Payroll')),
             actions: [
               IconButton(
                 onPressed: _fetch,
-                tooltip: 'Refresh payroll',
+                tooltip: context.tr('Refresh payroll'),
                 icon: const Icon(Icons.refresh),
               ),
             ],
             bottom: TabBar(
               isScrollable: true,
-              tabs: _labels.map((label) => Tab(text: label)).toList(),
+              tabs:
+                  _labels.map((label) => Tab(text: context.tr(label))).toList(),
               onTap: (index) {
                 if (_selected != index) {
                   _search.clear();
@@ -150,14 +157,12 @@ class _PayrollState extends State<Payroll> {
               children: [
                 ListTile(
                   title: Text(
-                    '${_labels[_selected]} · ${DateFormat('dd MMM yyyy').format(_date)}',
+                    '${context.tr(_labels[_selected])} · ${(Localizations.localeOf(context).languageCode == 'sw' ? MaterialLocalizations.of(context).formatMediumDate(_date) : DateFormat('dd MMM yyyy').format(_date))}',
                   ),
-                  subtitle: const Text(
-                    'Both day and night shifts · pay for this service type',
-                  ),
+                  subtitle: Text(context.tr('Day and night shifts')),
                   trailing: IconButton(
                     onPressed: _pickDate,
-                    tooltip: 'Choose business date',
+                    tooltip: context.tr('Choose business date'),
                     icon: const Icon(Icons.calendar_month),
                   ),
                 ),
@@ -165,17 +170,27 @@ class _PayrollState extends State<Payroll> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: AppInputText.search(
                     controller: _search,
-                    label: 'Search worker',
+                    label: context.tr('Search worker'),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
+                if (_hasDiscrepancy)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      context.tr('Payroll incomplete. Review in admin.'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'Total payable: ${_loading
-                        ? 'Loading…'
+                    '${context.tr('Total payable')}: ${_loading
+                        ? context.tr('Loading…')
                         : _error != null
-                        ? 'Unavailable'
+                        ? context.tr('Unavailable')
                         : _money(total)}',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
@@ -191,7 +206,7 @@ class _PayrollState extends State<Payroll> {
                         ),
                         TextButton(
                           onPressed: _fetch,
-                          child: const Text('Retry'),
+                          child: Text(context.tr('Retry')),
                         ),
                       ],
                     ),
@@ -206,8 +221,8 @@ class _PayrollState extends State<Payroll> {
                           ? Center(
                             child: Text(
                               query.isEmpty
-                                  ? 'No ${_labels[_selected].toLowerCase()} payroll for this date.\nOnly recorded services appear here. Check the date and service category in admin.'
-                                  : 'No workers match your search.',
+                                  ? context.tr('No payroll for this date.')
+                                  : context.tr('No workers match your search.'),
                             ),
                           )
                           : ListView.builder(

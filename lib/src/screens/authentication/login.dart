@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:gugu/src/provider/login-provider.dart';
 import 'package:gugu/src/utils/constants/app_const.dart';
 import 'package:gugu/src/widgets/app_button.dart';
@@ -52,6 +53,7 @@ class _LoginState extends State<Login> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const LanguagePicker(),
                   SizedBox(height: screenHeight * 0.08),
                   // Logo - responsive size
                   Center(
@@ -67,7 +69,7 @@ class _LoginState extends State<Login> {
                     textfieldcontroller: name,
                     ispassword: false,
                     fillcolor: AppConst.white,
-                    label: 'Email or Phone',
+                    label: context.tr('Email or Phone'),
                     obscure: false,
                     isemail: false,
                     isPhone: false,
@@ -82,11 +84,11 @@ class _LoginState extends State<Login> {
                     validate:
                         (value) =>
                             value == null || value.isEmpty
-                                ? 'Enter your password'
+                                ? context.tr('Enter your password')
                                 : null,
                     ispassword: dont_show_password,
                     fillcolor: AppConst.white,
-                    label: 'Password',
+                    label: context.tr('Password'),
                     obscure: dont_show_password,
                     suffixicon: IconButton(
                       onPressed: () {
@@ -125,7 +127,7 @@ class _LoginState extends State<Login> {
                               password.text.toString(),
                             );
                           },
-                          label: 'LOGIN',
+                          label: context.tr('LOGIN'),
                           borderRadius: 8,
                           textColor: AppConst.white,
                           bcolor: AppConst.primary,
@@ -135,7 +137,9 @@ class _LoginState extends State<Login> {
                   // Terms - subtle and small
                   Center(
                     child: AppText(
-                      txt: 'By continuing you agree to Terms and Conditions',
+                      txt: context.tr(
+                        'By continuing you agree to Terms and Conditions',
+                      ),
                       size: screenWidth * 0.028,
                       color: AppConst.grey,
                     ),

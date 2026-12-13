@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:gugu/src/widgets/printableData.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -249,10 +250,10 @@ class _ContentsByIdState extends State<ContentsById> {
     final type = _service(line)?['service_type'] ?? 'hairdressing';
     final label =
         type == 'washing'
-            ? 'Search washers'
+            ? context.tr('Search washers')
             : type == 'kuchambua'
-            ? 'Search wachambuzi'
-            : 'Search hairdressers';
+            ? context.tr('Search wachambuzi')
+            : context.tr('Search hairdressers');
     final query = line.search.text.trim().toLowerCase();
     final workers = line.workers
         .where(
@@ -278,18 +279,20 @@ class _ContentsByIdState extends State<ContentsById> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (line.workers.isEmpty) ...[
-          const Text(
-            'No workers with the matching role are available at this branch.',
+          Text(
+            context.tr(
+              'No workers with the matching role are available at this branch.',
+            ),
           ),
           TextButton(
             onPressed: () => _selectService(line, line.serviceId),
-            child: const Text('Retry workers'),
+            child: Text(context.tr('Retry workers')),
           ),
         ] else if (workers.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'No workers match your search.',
+              context.tr('No workers match your search.'),
               textAlign: TextAlign.center,
             ),
           )
@@ -357,20 +360,19 @@ class _ContentsByIdState extends State<ContentsById> {
   }
 
   List<Widget> _extras() => [
-    const Text(
-      'Add washing or kuchambua only if the customer wants it. Assign a worker to each selected extra.',
-    ),
     for (final type in ['washing', 'kuchambua'])
       if (_service(_lines.first)?['service_type'] != type) ...[
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(
-            type == 'washing' ? 'Washing (optional)' : 'Kuchambua (optional)',
+            type == 'washing'
+                ? context.tr('Washing (optional)')
+                : context.tr('Kuchambua (optional)'),
           ),
           subtitle: Text(
             _addons(type).length == 1
                 ? _money(_addons(type).single['amount'])
-                : 'Configure one service for this add-on in admin.',
+                : context.tr('Unavailable'),
           ),
           value: _lines.any((line) => _service(line)?['service_type'] == type),
           onChanged:
@@ -381,7 +383,9 @@ class _ContentsByIdState extends State<ContentsById> {
         for (final line in _lines.skip(1))
           if (_service(line)?['service_type'] == type) ...[
             Text(
-              type == 'washing' ? 'Select washer' : 'Select mchambuzi',
+              type == 'washing'
+                  ? context.tr('Select washer')
+                  : context.tr('Select mchambuzi'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
@@ -391,37 +395,34 @@ class _ContentsByIdState extends State<ContentsById> {
   ];
   List<Widget> _review() => [
     Text(
-      'Customer: ${_name.text.trim()}',
+      '${context.tr('Customer')}: ${_name.text.trim()}',
       style: Theme.of(context).textTheme.titleMedium,
     ),
-    Text('Phone: ${_phone.text.trim()}'),
+    Text('${context.tr('Phone')}: ${_phone.text.trim()}'),
     const Divider(),
     for (final line in _lines)
       ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(_service(line)?['name'].toString() ?? ''),
-        subtitle: Text('Worker: ${_workerName(line)}'),
+        subtitle: Text('${context.tr('Worker')}: ${_workerName(line)}'),
         trailing: Text(_money(_service(line)?['amount'])),
       ),
     const Divider(),
-    const Text(
-      'Check the customer, services and workers. The order is saved only when you tap Confirm order.',
-    ),
   ];
   @override
   Widget build(BuildContext context) {
     final service = _service(_lines.first);
     final workerTitle =
         (service?['service_type'] ?? 'hairdressing') == 'hairdressing'
-            ? 'Select hairdresser'
+            ? context.tr('Select hairdresser')
             : service?['service_type'] == 'washing'
-            ? 'Select washer'
-            : 'Select mchambuzi';
+            ? context.tr('Select washer')
+            : context.tr('Select mchambuzi');
     final titles = [
       workerTitle,
-      'Extra services',
-      'Customer details',
-      'Confirm order',
+      context.tr('Extra services'),
+      context.tr('Customer details'),
+      context.tr('Confirm order'),
     ];
     return PopScope(
       canPop: !_saving && (_stage == 0 || _saved != null),
@@ -431,7 +432,9 @@ class _ContentsByIdState extends State<ContentsById> {
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: Text(_saved == null ? titles[_stage] : 'Order saved'),
+          title: Text(
+            _saved == null ? titles[_stage] : context.tr('Order saved'),
+          ),
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           leading: IconButton(
@@ -441,7 +444,7 @@ class _ContentsByIdState extends State<ContentsById> {
                     : _saved != null
                     ? () => Navigator.maybePop(context)
                     : _back,
-            tooltip: 'Back',
+            tooltip: context.tr('Back'),
             icon: const Icon(Icons.arrow_back),
           ),
         ),
@@ -460,7 +463,7 @@ class _ContentsByIdState extends State<ContentsById> {
                         ),
                       if (_saved != null) ...[
                         Text(
-                          'Receipt ${_saved!['receiptNumber']}',
+                          '${context.tr('Receipt')} ${_saved!['receiptNumber']}',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text('${_saved!['name']} · ${_saved!['phone']}'),
@@ -469,35 +472,35 @@ class _ContentsByIdState extends State<ContentsById> {
                         ))
                           ListTile(
                             title: Text(line['name'].toString()),
-                            subtitle: Text('Worker: ${line['workerName']}'),
+                            subtitle: Text(
+                              '${context.tr('Worker')}: ${line['workerName']}',
+                            ),
                             trailing: Text(_money(line['amount'])),
                           ),
                         Text(
-                          'Total: ${_money(_saved!['totalAmount'])}',
+                          '${context.tr('Total')}: ${_money(_saved!['totalAmount'])}',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         ElevatedButton.icon(
                           onPressed: _print,
                           icon: const Icon(Icons.print),
-                          label: const Text('Print receipt'),
+                          label: Text(context.tr('Print receipt')),
                         ),
                         TextButton(
                           onPressed: () => Navigator.maybePop(context),
-                          child: const Text('Done'),
+                          child: Text(context.tr('Done')),
                         ),
                       ] else if (service == null) ...[
-                        const Text(
-                          'The selected service is unavailable. Go back and select a service.',
+                        Text(
+                          context.tr(
+                            'Service unavailable. Go back to choose another.',
+                          ),
                         ),
                         TextButton(
                           onPressed: _load,
-                          child: const Text('Retry'),
+                          child: Text(context.tr('Retry')),
                         ),
                       ] else ...[
-                        Text(
-                          'Step ${_stage + 2} of 5',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
                         LinearProgressIndicator(
                           value: (_stage + 2) / 5,
                           color: Theme.of(context).colorScheme.primary,
@@ -509,13 +512,7 @@ class _ContentsByIdState extends State<ContentsById> {
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 16),
-                        if (_stage == 0) ...[
-                          Text(
-                            'Choose the worker for this service. ${_money(service['amount'])}',
-                          ),
-                          const SizedBox(height: 16),
-                          _workerCards(_lines.first),
-                        ],
+                        if (_stage == 0) ...[_workerCards(_lines.first)],
                         if (_stage == 1) ..._extras(),
                         if (_stage == 2)
                           Form(
@@ -524,17 +521,19 @@ class _ContentsByIdState extends State<ContentsById> {
                               children: [
                                 AppInputText(
                                   textfieldcontroller: _name,
-                                  label: 'Customer name',
+                                  label: context.tr('Customer name'),
                                   validate:
                                       (value) =>
                                           value == null || value.trim().isEmpty
-                                              ? 'Enter the customer name'
+                                              ? context.tr(
+                                                'Enter the customer name',
+                                              )
                                               : null,
                                 ),
                                 const SizedBox(height: 16),
                                 AppInputText(
                                   textfieldcontroller: _phone,
-                                  label: 'Phone',
+                                  label: context.tr('Phone'),
                                   isPhone: true,
                                   validate:
                                       (value) =>
@@ -542,7 +541,9 @@ class _ContentsByIdState extends State<ContentsById> {
                                                   !RegExp(
                                                     r'^\+?\d[\d\s-]{7,28}$',
                                                   ).hasMatch(value.trim())
-                                              ? 'Enter a valid phone number'
+                                              ? context.tr(
+                                                'Enter a valid phone number',
+                                              )
                                               : null,
                                 ),
                               ],
@@ -564,7 +565,7 @@ class _ContentsByIdState extends State<ContentsById> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Total: ${_money(_total)}',
+                          '${context.tr('Total')}: ${_money(_total)}',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 12),
@@ -572,7 +573,7 @@ class _ContentsByIdState extends State<ContentsById> {
                           children: [
                             OutlinedButton(
                               onPressed: _saving ? null : _back,
-                              child: const Text('Back'),
+                              child: Text(context.tr('Back')),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -583,12 +584,12 @@ class _ContentsByIdState extends State<ContentsById> {
                                         : null,
                                 label:
                                     _saving
-                                        ? 'Saving…'
+                                        ? context.tr('Saving…')
                                         : _stage == 3
-                                        ? 'Confirm order'
+                                        ? context.tr('Confirm order')
                                         : _stage == 2
-                                        ? 'Review order'
-                                        : 'Continue',
+                                        ? context.tr('Review order')
+                                        : context.tr('Continue'),
                                 bcolor: Theme.of(context).colorScheme.primary,
                                 textColor:
                                     Theme.of(context).colorScheme.primary,

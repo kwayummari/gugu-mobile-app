@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:gugu/src/gateway/expenses.dart';
 import 'package:gugu/src/utils/constants/app_const.dart';
@@ -52,7 +53,7 @@ class _ExpensesState extends State<Expenses> {
             borderRadius: BorderRadius.circular(12),
           ),
           title: AppText(
-            txt: 'Confirm Submission',
+            txt: context.tr('Confirm Submission'),
             size: screenWidth * 0.045,
             color: AppConst.black,
             weight: FontWeight.w600,
@@ -64,7 +65,7 @@ class _ExpensesState extends State<Expenses> {
               Row(
                 children: [
                   AppText(
-                    txt: 'Amount: ',
+                    txt: context.tr('Amount: '),
                     size: screenWidth * 0.035,
                     color: AppConst.grey,
                     weight: FontWeight.w400,
@@ -79,7 +80,7 @@ class _ExpensesState extends State<Expenses> {
               ),
               SizedBox(height: 8),
               AppText(
-                txt: 'Description: ',
+                txt: context.tr('Description: '),
                 size: screenWidth * 0.035,
                 color: AppConst.grey,
                 weight: FontWeight.w400,
@@ -96,7 +97,7 @@ class _ExpensesState extends State<Expenses> {
           actions: <Widget>[
             TextButton(
               child: AppText(
-                txt: 'Cancel',
+                txt: context.tr('Cancel'),
                 size: screenWidth * 0.035,
                 color: AppConst.grey,
                 weight: FontWeight.w500,
@@ -107,7 +108,7 @@ class _ExpensesState extends State<Expenses> {
             ),
             TextButton(
               child: AppText(
-                txt: 'Confirm',
+                txt: context.tr('Confirm'),
                 size: screenWidth * 0.035,
                 color: AppConst.primary,
                 weight: FontWeight.w600,
@@ -179,7 +180,7 @@ class _ExpensesState extends State<Expenses> {
         padding: EdgeInsets.all(0),
         appBar: AppBar(
           title: AppText(
-            txt: 'Expenses',
+            txt: context.tr('Expenses'),
             size: screenWidth * 0.045,
             weight: FontWeight.w600,
             color: AppConst.black,
@@ -198,7 +199,7 @@ class _ExpensesState extends State<Expenses> {
             children: [
               SizedBox(height: screenHeight * 0.03),
               DropdownTextFormField(
-                labelText: 'Expense Type',
+                labelText: context.tr('Expense Type'),
                 fillcolor: AppConst.white,
                 apiUrl: 'getExpenses',
                 valueField: 'id',
@@ -218,7 +219,7 @@ class _ExpensesState extends State<Expenses> {
                 textfieldcontroller: amount,
                 ispassword: false,
                 fillcolor: AppConst.white,
-                label: 'Amount',
+                label: context.tr('Amount'),
                 obscure: false,
                 isemail: false,
                 isPhone: false,
@@ -230,7 +231,7 @@ class _ExpensesState extends State<Expenses> {
                 textfieldcontroller: description,
                 ispassword: false,
                 fillcolor: AppConst.white,
-                label: 'Description',
+                label: context.tr('Description'),
                 obscure: false,
                 isemail: false,
                 isPhone: false,
@@ -252,7 +253,7 @@ class _ExpensesState extends State<Expenses> {
                           await showConfirmationDialog(context);
                         }
                       },
-                      label: 'SUBMIT',
+                      label: context.tr('SUBMIT'),
                       borderRadius: 8,
                       textColor: AppConst.white,
                       bcolor: AppConst.primary,

@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -65,7 +66,10 @@ class _SettingsState extends State<Settings> {
     });
     try {
       final prefs = await SharedPreferences.getInstance();
+      final language = prefs.getString(AppLanguage.preferenceKey);
       await prefs.clear();
+      if (language != null)
+        await prefs.setString(AppLanguage.preferenceKey, language);
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
@@ -91,7 +95,7 @@ class _SettingsState extends State<Settings> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
     appBar: AppBar(
-      title: Text(widget.title),
+      title: Text(context.tr(widget.title)),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
     ),
@@ -99,9 +103,10 @@ class _SettingsState extends State<Settings> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const LanguagePicker(),
           if (_error != null) ...[
             Text(_error!, style: const TextStyle(color: Colors.red)),
-            TextButton(onPressed: _load, child: const Text('Retry')),
+            TextButton(onPressed: _load, child: Text(context.tr('Retry'))),
           ],
           if (_user == null && _error == null)
             const Padding(
@@ -110,17 +115,26 @@ class _SettingsState extends State<Settings> {
             )
           else
             AppDetailCard(
-              title: 'Account information',
+              title: context.tr('Account information'),
               data: _user,
               columns: [
-                AppDetailColumn(header: 'Full name', value: _value('name')),
-                AppDetailColumn(header: 'Email', value: _value('email')),
-                AppDetailColumn(header: 'Phone', value: _value('phone')),
+                AppDetailColumn(
+                  header: context.tr('Full name'),
+                  value: _value('name'),
+                ),
+                AppDetailColumn(
+                  header: context.tr('Email'),
+                  value: _value('email'),
+                ),
+                AppDetailColumn(
+                  header: context.tr('Phone'),
+                  value: _value('phone'),
+                ),
               ],
             ),
           const SizedBox(height: 24),
           Text(
-            'Help and account',
+            context.tr('Help and account'),
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -135,18 +149,18 @@ class _SettingsState extends State<Settings> {
                     Icons.support_agent,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text('Contact Support'),
-                  subTitle: const Text('Get help and support'),
+                  title: Text(context.tr('Contact Support')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _open(Uri(scheme: 'tel', path: '0762996305')),
                 ),
                 AppListTile(
                   leading: const Icon(Icons.logout, color: Colors.red),
                   title: Text(
-                    _signingOut ? 'Signing out…' : 'Sign Out',
+                    _signingOut
+                        ? context.tr('Signing out…')
+                        : context.tr('Sign Out'),
                     style: const TextStyle(color: Colors.red),
                   ),
-                  subTitle: const Text('Sign out of your account'),
                   onTap: _signingOut ? null : _signOut,
                 ),
               ],

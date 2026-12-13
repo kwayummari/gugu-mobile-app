@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:flutter/material.dart';
 import 'package:gugu/src/screens/models/available_hairStyle/available_hairStyle.dart';
 import 'package:gugu/src/gateway/categories.dart';
@@ -25,7 +26,7 @@ class _DashboardState extends State<Dashboard> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
     appBar: AppBar(
-      title: Text(widget.title),
+      title: Text(context.tr(widget.title)),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
     ),
@@ -42,19 +43,14 @@ class _DashboardState extends State<Dashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Choose a service',
+                      context.tr('Choose a service'),
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Select a hairstyle, washing or kuchambua to start an order.',
-                      style: TextStyle(color: Color(0xFF6B7280)),
-                    ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     AppInputText.search(
                       controller: _search,
-                      label: 'Search services',
+                      label: context.tr('Search services'),
                       onChanged:
                           (value) => setState(() {
                             _query = value;

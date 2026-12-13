@@ -28,4 +28,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+
+  testWidgets('login switches language and saves the preference', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    dotenv.testLoad(fileInput: 'API_SERVER=http://127.0.0.1:9/api/');
+    await tester.pumpWidget(const MyApp());
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiswahili').last);
+    await tester.pumpAndSettle();
+    expect(find.text('INGIA'), findsOneWidget);
+    expect(find.text('Barua pepe au simu'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('app_language'), 'sw');
+    expect(tester.takeException(), isNull);
+  });
 }

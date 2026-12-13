@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:gugu/src/provider/login-provider.dart';
 import 'package:gugu/src/utils/constants/app_const.dart';
@@ -64,7 +65,7 @@ class _RegistrationState extends State<Registration> {
         centerTitle: true,
         title: AppText(
           weight: FontWeight.w600,
-          txt: 'Create Account',
+          txt: context.tr('Create Account'),
           size: screenWidth * 0.045,
           color: AppConst.black,
         ),
@@ -86,7 +87,7 @@ class _RegistrationState extends State<Registration> {
                     textfieldcontroller: fullname,
                     ispassword: false,
                     fillcolor: AppConst.white,
-                    label: 'Full Name',
+                    label: context.tr('Full Name'),
                     obscure: false,
                   ),
                   SizedBox(height: screenHeight * 0.015),
@@ -98,7 +99,7 @@ class _RegistrationState extends State<Registration> {
                     textfieldcontroller: phone,
                     ispassword: false,
                     fillcolor: AppConst.white,
-                    label: 'Phone Number',
+                    label: context.tr('Phone Number'),
                     obscure: false,
                     keyboardType: TextInputType.phone,
                   ),
@@ -124,7 +125,7 @@ class _RegistrationState extends State<Registration> {
                     textfieldcontroller: password,
                     ispassword: true,
                     fillcolor: AppConst.white,
-                    label: 'Password',
+                    label: context.tr('Password'),
                     obscure: obscure,
                   ),
                   SizedBox(height: screenHeight * 0.015),
@@ -152,10 +153,10 @@ class _RegistrationState extends State<Registration> {
                             value == password.text &&
                                     (value?.isNotEmpty ?? false)
                                 ? null
-                                : 'Passwords must match',
+                                : context.tr('Passwords must match'),
                     ispassword: false,
                     fillcolor: AppConst.white,
-                    label: 'Confirm Password',
+                    label: context.tr('Confirm Password'),
                     obscure: obscure1,
                   ),
                   SizedBox(height: screenHeight * 0.04),
@@ -182,7 +183,7 @@ class _RegistrationState extends State<Registration> {
                               phone.text,
                             );
                           },
-                          label: 'SIGN UP',
+                          label: context.tr('SIGN UP'),
                           borderRadius: 8,
                           textColor: AppConst.white,
                           bcolor: AppConst.primary,
@@ -197,13 +198,13 @@ class _RegistrationState extends State<Registration> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           AppText(
-                            txt: 'Already have an account? ',
+                            txt: context.tr('Already have an account? '),
                             size: screenWidth * 0.035,
                             color: AppConst.grey,
                             weight: FontWeight.w400,
                           ),
                           AppText(
-                            txt: 'Sign In',
+                            txt: context.tr('Sign In'),
                             size: screenWidth * 0.035,
                             color: AppConst.primary,
                             weight: FontWeight.w600,
@@ -216,7 +217,9 @@ class _RegistrationState extends State<Registration> {
                   // Terms
                   Center(
                     child: AppText(
-                      txt: 'By continuing you agree to Terms and Conditions',
+                      txt: context.tr(
+                        'By continuing you agree to Terms and Conditions',
+                      ),
                       size: screenWidth * 0.028,
                       color: AppConst.grey,
                     ),

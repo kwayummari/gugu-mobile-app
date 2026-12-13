@@ -1,3 +1,4 @@
+import 'package:gugu/src/localization/app_language.dart';
 // ignore_for_file: file_names, prefer_const_constructors, prefer_const_literals_to_create_immutables, non_constant_identifier_names, prefer_typing_uninitialized_variables, avoid_print, curly_braces_in_flow_control_structures, depend_on_referenced_packages, library_private_types_in_public_api, import_of_legacy_library_into_null_safe
 import 'package:gugu/src/screens/models/dashboard/dashboard.dart';
 import 'package:gugu/src/screens/models/expenses/expenses.dart';
@@ -64,7 +65,7 @@ class _BottomNavigationState extends State<BottomNavigation> {
                   BottomNavigationBarItem(
                     icon: Icon(Icons.home_outlined, size: screenWidth * 0.06),
                     activeIcon: Icon(Icons.home, size: screenWidth * 0.06),
-                    label: 'Home',
+                    label: context.tr('Home'),
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(
@@ -75,7 +76,7 @@ class _BottomNavigationState extends State<BottomNavigation> {
                       Icons.receipt_long,
                       size: screenWidth * 0.06,
                     ),
-                    label: 'Expenses',
+                    label: context.tr('Expenses'),
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(
@@ -83,7 +84,7 @@ class _BottomNavigationState extends State<BottomNavigation> {
                       size: screenWidth * 0.06,
                     ),
                     activeIcon: Icon(Icons.payments, size: screenWidth * 0.06),
-                    label: 'Payroll',
+                    label: context.tr('Payroll'),
                   ),
                   BottomNavigationBarItem(
                     icon: Icon(
@@ -91,7 +92,7 @@ class _BottomNavigationState extends State<BottomNavigation> {
                       size: screenWidth * 0.06,
                     ),
                     activeIcon: Icon(Icons.settings, size: screenWidth * 0.06),
-                    label: 'Settings',
+                    label: context.tr('Settings'),
                   ),
                 ],
                 currentIndex: index,
